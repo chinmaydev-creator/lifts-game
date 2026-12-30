@@ -24,6 +24,7 @@ export function RankingScreen({ game, room, onNewGame }: RankingScreenProps) {
         teams={game.teams}
         winningFloor={game.winningFloor}
         activeTeamId={winners.length === 1 ? winners[0].id : undefined}
+        rideFromGround
       />
       <section className="ranking-screen__panel">
         <h1>{headline(winners, game.winningFloor)}</h1>

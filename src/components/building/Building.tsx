@@ -9,10 +9,17 @@ type BuildingProps = {
   winningFloor: number
   /** Whose turn it is. Leave out before the game starts. */
   activeTeamId?: string
+  /** Every lift rides up from the ground when the building appears. */
+  rideFromGround?: boolean
 }
 
 /** The race: every team's lift, side by side, with a floor scale. */
-export function Building({ teams, winningFloor, activeTeamId }: BuildingProps) {
+export function Building({
+  teams,
+  winningFloor,
+  activeTeamId,
+  rideFromGround,
+}: BuildingProps) {
   const marks = floorMarks(winningFloor)
 
   return (
@@ -42,6 +49,7 @@ export function Building({ teams, winningFloor, activeTeamId }: BuildingProps) {
               winningFloor={winningFloor}
               marks={marks}
               active={team.id === activeTeamId}
+              startFloor={rideFromGround ? 0 : undefined}
             />
           ))}
         </ul>

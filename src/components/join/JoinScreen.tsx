@@ -2,7 +2,12 @@ import { useState } from 'react'
 import { cleanCode, isCode } from '../../online/room'
 import { TextField } from '../TextField'
 import { Doors } from './Doors'
+import { HomeLift } from './HomeLift'
 import './JoinScreen.css'
+
+/** Where the two lifts beside the title stop. They pass each other. */
+const LEFT_STOPS = [6, 21, 12, 27]
+const RIGHT_STOPS = [23, 9, 26, 3]
 
 type JoinScreenProps = {
   /** A code to start with, when it came from a link. */
@@ -36,6 +41,8 @@ export function JoinScreen({
 
   return (
     <Doors>
+      <HomeLift side="left" stops={LEFT_STOPS} />
+      <HomeLift side="right" stops={RIGHT_STOPS} />
       <h1 className="join-screen__title">Lifts</h1>
       <TextField
         label="Game code"

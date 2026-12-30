@@ -16,12 +16,7 @@ type SetupScreenProps = {
   onBack: () => void
 }
 
-const START: TeamDraft[] = [
-  { key: 1, name: 'Team X', colour: 'coral' },
-  { key: 2, name: 'Team Y', colour: 'yellow' },
-  { key: 3, name: 'Team A', colour: 'blue' },
-  { key: 4, name: 'Team B', colour: 'green' },
-]
+const START: TeamDraft[] = [{ key: 1, name: 'Team A', colour: 'coral' }]
 
 /** The organiser chooses teams, the winning floor and the questions. */
 export function SetupScreen({ onCreate, onBack }: SetupScreenProps) {

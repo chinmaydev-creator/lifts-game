@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import './Doors.css'
 
-/** The open lift doors, striped in team colours, around the first screens. */
+/** The open lift doors, tinted sky blue, around the first screens. */
 export function Doors({ children }: { children: ReactNode }) {
   return (
     <div className="doors">

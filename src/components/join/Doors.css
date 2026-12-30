@@ -1,5 +1,6 @@
 /* Two lift doors, slid open around the first screens. */
 .doors {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(26px, 1fr) minmax(0, 480px) minmax(26px, 1fr);
   min-height: 100svh;

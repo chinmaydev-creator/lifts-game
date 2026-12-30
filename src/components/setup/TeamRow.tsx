@@ -29,6 +29,8 @@ export function TeamRow({
         placeholder="Team name"
         maxLength={NAME_LENGTH}
         value={team.name}
+        /* A team you just added is ready to be named. */
+        autoFocus={team.name === ''}
         onChange={(event) => onChange({ ...team, name: event.target.value })}
       />
       <select

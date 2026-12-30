@@ -2,7 +2,7 @@ import './Lift.css'
 
 type LiftProps = {
   floor: number
-  /** Doors open while it is this team's turn. */
+  /** Doors open on this team's turn, once the lift has stopped. */
   doorsOpen: boolean
 }
 
