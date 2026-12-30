@@ -6,8 +6,11 @@
 }
 
 .doors__door {
-  border-right: 1px solid #c3cad2;
-  background: linear-gradient(to right, #e4e8ec, #f3f5f7);
+  border-right: 1px solid #d3d6de;
+  /* A soft sky, fading to white towards the opening. */
+  background:
+    linear-gradient(to right, #fff0, #fff9),
+    linear-gradient(to bottom, #cdebf3, #dcebfb);
 }
 
 /* The right door is the left one mirrored. */
