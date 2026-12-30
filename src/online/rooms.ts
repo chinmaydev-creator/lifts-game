@@ -13,12 +13,14 @@ import {
   connectDatabaseEmulator,
   get,
   getDatabase,
+  onDisconnect,
   onValue,
   ref,
   serverTimestamp,
-  set,
   update,
 } from 'firebase/database'
+import { toPublicGame } from '../game/publicGame'
+import type { Game, Question } from '../game/types'
 import { freeSeat, isCode, newCode, type Room } from './room'
 
 const env = import.meta.env
@@ -45,6 +47,16 @@ const db = getDatabase(app)
 if (useEmulator) {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
   connectDatabaseEmulator(db, '127.0.0.1', 9000)
+}
+
+let clockOffset = 0
+onValue(ref(db, '.info/serverTimeOffset'), (snapshot) => {
+  clockOffset = snapshot.val() ?? 0
+})
+
+/** The time on the server, so every device agrees when a turn ends. */
+export function serverNow(): number {
+  return Date.now() + clockOffset
 }
 
 /** A problem to show to the person, in plain words. */
@@ -79,19 +91,20 @@ export function signIn(): Promise<string> {
   return signingIn
 }
 
+export type NewRoom = Pick<Room, 'teams' | 'winningFloor'> & {
+  questions: Question[]
+}
+
 /** Creates a room with this browser as the organiser, and returns its code. */
-export async function createRoom(
-  details: Pick<Room, 'teams' | 'winningFloor'>,
-): Promise<string> {
+export async function createRoom({ questions, ...room }: NewRoom): Promise<string> {
   const hostUid = await signIn()
   // The database refuses a code that is already taken, so try another.
   for (let attempt = 1; ; attempt++) {
     const code = newCode()
     try {
-      await set(ref(db, `rooms/${code}`), {
-        ...details,
-        hostUid,
-        createdAt: serverTimestamp(),
+      await update(ref(db), {
+        [`rooms/${code}`]: { ...room, hostUid, createdAt: serverTimestamp() },
+        [`secrets/${code}/questions`]: JSON.stringify(questions),
       })
       return code
     } catch (error) {
@@ -113,7 +126,7 @@ export function watchRoom(
   const stop = onValue(
     ref(db, `rooms/${code}`),
     (snapshot) => {
-      latest = snapshot.val()
+      latest = readRoom(snapshot.val())
       if (unconfirmed === 0) show()
     },
     onError,
@@ -133,14 +146,19 @@ export function watchRoom(
 const watchers = new Set<() => void>()
 let unconfirmed = 0
 
-async function save(code: string, changes: Record<string, unknown>) {
+async function save(path: string, changes: Record<string, unknown>) {
   unconfirmed++
   try {
-    await update(ref(db, `rooms/${code}`), changes)
+    await update(ref(db, path), changes)
   } finally {
     unconfirmed--
     if (unconfirmed === 0) watchers.forEach((show) => show())
   }
+}
+
+/** Games are stored as text, because Firebase drops nulls and empty lists. */
+function readRoom(saved: (Omit<Room, 'game'> & { game?: string }) | null): Room | null {
+  return saved && { ...saved, game: saved.game && JSON.parse(saved.game) }
 }
 
 /** Joins a team, or moves to it from another one. */
@@ -149,7 +167,9 @@ export async function joinTeam(code: string, teamId: string, name: string) {
   if (!isCode(code)) throw new RoomError('That game code is not right.')
   // Someone may take the seat first, so look again and try the other one.
   for (let attempt = 1; ; attempt++) {
-    const room: Room | null = (await get(ref(db, `rooms/${code}`))).val()
+    const room: Room | null = readRoom(
+      (await get(ref(db, `rooms/${code}`))).val(),
+    )
     if (!room) throw new RoomError('That game no longer exists.')
 
     const old = room.players?.[uid]
@@ -165,7 +185,7 @@ export async function joinTeam(code: string, teamId: string, name: string) {
       changes[`seats/${old.teamId}/${old.seat}`] = null
     }
     try {
-      await save(code, changes)
+      await save(`rooms/${code}`, changes)
       return
     } catch (error) {
       if (attempt === 3) throw error
@@ -177,8 +197,34 @@ export async function joinTeam(code: string, teamId: string, name: string) {
 export async function removePlayer(code: string, room: Room, uid: string) {
   const player = room.players?.[uid]
   if (!player) return
-  await save(code, {
+  await save(`rooms/${code}`, {
     [`players/${uid}`]: null,
     [`seats/${player.teamId}/${player.seat}`]: null,
+  })
+}
+
+/** What only the organiser can read: the questions and the whole game. */
+export async function loadSecrets(code: string) {
+  const saved = (await get(ref(db, `secrets/${code}`))).val()
+  const questions: Question[] = JSON.parse(saved.questions)
+  const game: Game | null = saved.state && { ...JSON.parse(saved.state), questions }
+  return { questions, game, closedAt: saved.closedAt as number | undefined }
+}
+
+/** Saves the whole game privately, and the part everyone may see. */
+export async function saveGame(code: string, game: Game) {
+  const { questions: _saved, ...state } = game
+  await save('/', {
+    [`secrets/${code}/state`]: JSON.stringify(state),
+    [`rooms/${code}/game`]: JSON.stringify(toPublicGame(game)),
+  })
+}
+
+/** Has the server note the time if the organiser's browser goes away. */
+export function noteWhenClosed(code: string): () => void {
+  const closedAt = ref(db, `secrets/${code}/closedAt`)
+  // Runs again after every reconnection, as each note is used only once.
+  return onValue(ref(db, '.info/connected'), (snapshot) => {
+    if (snapshot.val()) onDisconnect(closedAt).set(serverTimestamp())
   })
 }

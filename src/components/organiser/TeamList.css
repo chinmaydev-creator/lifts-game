@@ -1,0 +1,27 @@
+.team-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team-list li {
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+}
+
+.team-list div {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.team-list__floor {
+  flex: none;
+}
+
+.team-list p {
+  padding-left: 26px;
+  color: var(--ink-soft);
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}

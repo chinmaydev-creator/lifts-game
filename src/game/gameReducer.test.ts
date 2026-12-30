@@ -126,6 +126,22 @@ describe('typed answers', () => {
   })
 })
 
+describe('answers said out loud', () => {
+  it('can be marked before anything is typed', () => {
+    expect(new TestGame().category().wait(5).mark(true).floor()).toBe(35)
+    expect(new TestGame().category().wait(20).mark(true).floor()).toBe(30)
+    expect(new TestGame().category().mark(false).floor()).toBe(15)
+    expect(new TestGame().toReveal().reveal(false).mark(true).floor()).toBe(30)
+    expect(new TestGame().toReveal().reveal(true).mark(true).floor()).toBe(25)
+  })
+
+  it('cannot be marked when no answer is expected', () => {
+    expect(new TestGame().mark(true).phase).toBe('category')
+    expect(new TestGame().toReveal().mark(true).phase).toBe('reveal')
+    expect(new TestGame().category().mark(true).mark(true).floor()).toBe(35)
+  })
+})
+
 describe('revealing the options', () => {
   it('offers the options after 30 seconds', () => {
     expect(new TestGame().toReveal().phase).toBe('reveal')

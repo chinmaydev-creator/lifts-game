@@ -98,7 +98,7 @@ export function gameReducer(game: Game, action: GameAction): Game {
         turn: {
           ...enterPhase(turn, 'marking', action.now),
           answer,
-          pointsAtStake: RULES.points.full + bonusFor(turn, action.now),
+          pointsAtStake: pointsNow(turn, action.now),
         },
       }
     }
@@ -119,11 +119,14 @@ export function gameReducer(game: Game, action: GameAction): Game {
         : finishTurn(answered, 'wrong', -RULES.points.penalty, action.now)
     }
 
-    case 'markAnswer':
-      if (turn.phase !== 'marking') return game
+    case 'markAnswer': {
+      // Also allowed before anything is typed, for answers said out loud.
+      const points = pointsNow(turn, action.now)
+      if (points === 0) return game
       return action.correct
-        ? finishTurn(game, 'correct', turn.pointsAtStake, action.now)
+        ? finishTurn(game, 'correct', points, action.now)
         : finishTurn(game, 'wrong', -RULES.points.penalty, action.now)
+    }
 
     case 'skipTurn':
       if (turn.phase === 'result') return game
@@ -243,9 +246,23 @@ function resume(game: Game, now: number): Game {
   }
 }
 
-function bonusFor(turn: Turn, now: number): number {
-  const quick = now - turn.phaseStartedAt <= RULES.seconds.bonus * 1000
-  return turn.phase === 'question' && quick ? RULES.points.bonus : 0
+/** What a correct answer is worth right now. 0 when no answer is expected. */
+export function pointsNow(turn: Turn, now: number): number {
+  const { full, bonus, withOptions } = RULES.points
+  switch (turn.phase) {
+    case 'question': {
+      const quick = now - turn.phaseStartedAt <= RULES.seconds.bonus * 1000
+      return quick ? full + bonus : full
+    }
+    case 'keepGoing':
+      return full
+    case 'options':
+      return withOptions
+    case 'marking':
+      return turn.pointsAtStake
+    default:
+      return 0
+  }
 }
 
 function isTimeUp(turn: Turn, now: number): boolean {

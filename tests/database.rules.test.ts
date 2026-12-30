@@ -110,6 +110,33 @@ describe('seats', () => {
   })
 })
 
+describe('the game', () => {
+  it('is written only by the organiser', async () => {
+    await assertSucceeds(set(at('host', `${ROOM}/game`), '{}'))
+    await join('a')
+    await assertFails(set(at('a', `${ROOM}/game`), '{}'))
+  })
+  it('keeps questions and answers from everyone else', async () => {
+    await assertSucceeds(set(at('host', 'secrets/AB2CD/questions'), '[]'))
+    await assertSucceeds(get(at('host', 'secrets/AB2CD')))
+    await join('a')
+    for (const path of ['secrets', 'secrets/AB2CD', 'secrets/AB2CD/questions']) {
+      await assertFails(get(at('a', path)))
+    }
+    await assertFails(set(at('a', 'secrets/AB2CD/questions'), '[]'))
+  })
+  it('can be created together with its questions, but only as yours', async () => {
+    const create = (uid: string, code: string) =>
+      update(at(uid, '/'), {
+        [`rooms/${code}`]: newRoom(uid),
+        [`secrets/${code}/questions`]: '[]',
+      })
+    await assertSucceeds(create('b', 'ZZZZZ'))
+    await assertFails(create('b', 'AB2CD'))
+    await assertFails(set(at('b', 'secrets/YYYYY/questions'), '[]'))
+  })
+})
+
 describe('leaving', () => {
   const leave = { 'players/a': null, 'seats/t1/s1': null }
   beforeEach(() => join('a'))

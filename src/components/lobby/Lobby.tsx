@@ -11,12 +11,16 @@ type LobbyProps = {
   room: Room
   /** Only the organiser can remove players. Leave out for spectators. */
   onRemove?: (uid: string) => Promise<void>
+  /** Only the organiser can start. */
+  onStart?: () => Promise<void>
 }
 
 /** Shows the game code and who has joined, before the game starts. */
-export function Lobby({ code, room, onRemove }: LobbyProps) {
+export function Lobby({ code, room, onRemove, onStart }: LobbyProps) {
   const [message, setMessage] = useState('')
   const teams = Object.entries(room.teams).map(([id, team]) => ({ id, ...team }))
+  const [starting, setStarting] = useState(false)
+  const empty = teams.filter((team) => playersIn(room, team.id).length === 0)
   const joined = Object.keys(room.players ?? {}).length
 
   const copyLink = async () => {
@@ -34,6 +38,16 @@ export function Lobby({ code, room, onRemove }: LobbyProps) {
       setMessage('')
     } catch {
       setMessage('Could not remove that player. Check your internet and try again.')
+    }
+  }
+
+  const start = async () => {
+    setStarting(true)
+    try {
+      await onStart?.()
+    } catch {
+      setMessage('Could not start the game. Check your internet and try again.')
+      setStarting(false)
     }
   }
 
@@ -87,6 +101,24 @@ export function Lobby({ code, room, onRemove }: LobbyProps) {
             )
           })}
         </ul>
+
+        {onStart && (
+          <div className="lobby__start">
+            <Button
+              variant="primary"
+              disabled={joined === 0 || starting}
+              onClick={start}
+            >
+              Start game
+            </Button>
+            <p>
+              {joined === 0
+                ? 'You can start once someone joins.'
+                : empty.length > 0 &&
+                  `No players yet, so left out: ${empty.map(({ name }) => name).join(', ')}.`}
+            </p>
+          </div>
+        )}
       </section>
     </main>
   )

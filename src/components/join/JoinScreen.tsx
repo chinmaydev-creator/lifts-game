@@ -8,7 +8,7 @@ type JoinScreenProps = {
   /** A code to start with, when it came from a link. */
   initialCode?: string
   error?: string
-  onOrganise: () => Promise<void>
+  onOrganise: () => void
   onEnter: (code: string, watching: boolean) => void
 }
 
@@ -21,7 +21,6 @@ export function JoinScreen({
 }: JoinScreenProps) {
   const [code, setCode] = useState(initialCode)
   const [error, setError] = useState(initialError)
-  const [creating, setCreating] = useState(false)
 
   const enter = (watching: boolean) => {
     if (isCode(code)) {
@@ -32,16 +31,6 @@ export function JoinScreen({
           ? 'Type the game code from the organiser’s screen.'
           : 'That code is not right. Check the organiser’s screen.',
       )
-    }
-  }
-
-  const organise = async () => {
-    setCreating(true)
-    try {
-      await onOrganise()
-    } catch {
-      setError('Could not create a game. Check your internet and try again.')
-      setCreating(false)
     }
   }
 
@@ -63,9 +52,9 @@ export function JoinScreen({
         onKeyDown={(event) => event.key === 'Enter' && enter(false)}
       />
       <div className="join-screen__roles">
-        <button type="button" onClick={organise} disabled={creating}>
+        <button type="button" onClick={onOrganise}>
           <strong>Organiser</strong>
-          {creating ? 'Creating your game…' : 'Set up the game and run it'}
+          Set up the game and run it
         </button>
         <button type="button" onClick={() => enter(false)}>
           <strong>Player</strong>

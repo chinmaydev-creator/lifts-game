@@ -1,0 +1,127 @@
+.organiser-screen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 48px;
+  align-items: start;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 44px 48px;
+}
+
+.organiser-screen__turn {
+  display: grid;
+  gap: 28px;
+}
+
+.organiser-screen h1 {
+  font-size: 40px;
+  overflow-wrap: anywhere;
+}
+
+.organiser-screen__header {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  min-height: 92px;
+}
+
+.organiser-screen__timer {
+  flex: none;
+  color: var(--ink-soft);
+}
+
+.organiser-screen__timer strong {
+  color: var(--team-text);
+  font: 700 76px/1 var(--font-number);
+}
+
+.organiser-screen__details {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  min-height: 240px;
+  overflow-wrap: anywhere;
+}
+
+.organiser-screen__details h2 {
+  font-size: 34px;
+}
+
+.organiser-screen__details p {
+  color: var(--ink-soft);
+}
+
+.organiser-screen__details strong {
+  margin-left: 8px;
+  color: var(--team-text);
+  font: 600 27px/1.2 var(--font-heading);
+}
+
+.organiser-screen__details .organiser-screen__status {
+  color: var(--ink);
+  font-size: 20px;
+}
+
+.organiser-screen__error {
+  font-weight: 600;
+}
+
+.organiser-screen__side {
+  display: grid;
+  gap: 16px;
+  padding: 28px;
+  border-radius: 24px;
+  background: var(--panel);
+}
+
+.organiser-screen__side h2 {
+  font-size: 21px;
+}
+
+.organiser-screen__side .button {
+  padding: 0 12px;
+  font-size: 17px;
+}
+
+.organiser-screen__code {
+  color: var(--ink-soft);
+  font-size: 16px;
+  text-align: center;
+}
+
+.organiser-screen__code strong {
+  color: var(--ink);
+  letter-spacing: 0.1em;
+}
+
+@media (max-width: 900px) {
+  .organiser-screen {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    padding: 24px 20px;
+  }
+
+  .organiser-screen h1 {
+    font-size: 32px;
+  }
+
+  .organiser-screen__details {
+    min-height: 200px;
+  }
+
+  .organiser-screen__details h2 {
+    font-size: 27px;
+  }
+
+  .organiser-screen__timer {
+    max-width: 110px;
+    font-size: 16px;
+    line-height: 1.2;
+    text-align: right;
+  }
+
+  .organiser-screen__timer strong {
+    display: block;
+    font-size: 60px;
+  }
+}

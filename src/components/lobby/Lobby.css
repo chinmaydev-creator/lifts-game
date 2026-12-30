@@ -78,6 +78,16 @@
   color: var(--ink);
 }
 
+.lobby__start {
+  display: grid;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.lobby__start p {
+  color: var(--ink-soft);
+}
+
 .lobby__empty {
   color: var(--ink-soft);
 }

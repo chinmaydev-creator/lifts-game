@@ -1,3 +1,4 @@
+import type { PublicGame } from '../game/publicGame'
 import type { TeamColour } from '../theme/teamColours'
 
 /** A game people can join with a code. This is what the database holds. */
@@ -10,6 +11,8 @@ export type Room = {
   players?: Record<string, RoomPlayer>
   /** Who sits where: team id, then seat, then user id. */
   seats?: Record<string, Partial<Record<Seat, string>>>
+  /** Missing until the organiser starts. */
+  game?: PublicGame
 }
 
 export type RoomTeam = { name: string; colour: TeamColour }

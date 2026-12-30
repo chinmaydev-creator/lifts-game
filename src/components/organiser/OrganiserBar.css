@@ -1,0 +1,14 @@
+.organiser-bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.organiser-bar__big {
+  min-height: 84px;
+  font-size: 23px;
+}
+
+.organiser-bar__big:only-child {
+  grid-column: 1 / -1;
+}

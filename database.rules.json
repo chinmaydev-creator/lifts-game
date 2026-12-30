@@ -5,7 +5,7 @@
         // Anyone signed in who knows the code can look. Nobody can list rooms.
         ".read": "auth !== null",
         // A room can be created once. After that, only players and seats change.
-        ".write": "auth !== null && !data.exists() && newData.child('hostUid').val() === auth.uid && !newData.child('players').exists() && !newData.child('seats').exists()",
+        ".write": "auth !== null && !data.exists() && newData.child('hostUid').val() === auth.uid && !newData.child('players').exists() && !newData.child('seats').exists() && !newData.child('game').exists()",
         ".validate": "$code.matches(/^[A-HJ-NP-Z2-9]{5}$/) && newData.hasChildren(['hostUid', 'createdAt', 'winningFloor', 'teams'])",
 
         "hostUid": { ".validate": "newData.isString()" },
@@ -44,6 +44,23 @@
             }
           }
         },
+        // The public part of the game, as text. Only the organiser writes it.
+        "game": {
+          ".write": "auth !== null && data.parent().child('hostUid').val() === auth.uid && newData.exists()",
+          ".validate": "newData.isString() && newData.val().length <= 20000"
+        },
+        "$other": { ".validate": false }
+      }
+    },
+
+    // Questions, answers and the full game. Only the organiser gets in.
+    "secrets": {
+      "$code": {
+        ".read": "auth !== null && root.child('rooms').child($code).child('hostUid').val() === auth.uid",
+        ".write": "auth !== null && newData.parent().parent().child('rooms').child($code).child('hostUid').val() === auth.uid",
+        "questions": { ".validate": "newData.isString() && newData.val().length <= 500000" },
+        "state": { ".validate": "newData.isString() && newData.val().length <= 100000" },
+        "closedAt": { ".validate": "newData.isNumber()" },
         "$other": { ".validate": false }
       }
     }

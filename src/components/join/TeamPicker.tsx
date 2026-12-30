@@ -19,6 +19,11 @@ export function TeamPicker({ room, onJoin, onBack }: TeamPickerProps) {
   const [error, setError] = useState('')
   const [joining, setJoining] = useState(false)
 
+  // Teams that were empty at the start aren't in the game.
+  const teams = Object.entries(room.teams).filter(
+    ([id]) => !room.game || room.game.teams.some((team) => team.id === id),
+  )
+
   const join = async (teamId: string) => {
     if (name.trim() === '') {
       setNameError('Type your name first.')
@@ -52,7 +57,7 @@ export function TeamPicker({ room, onJoin, onBack }: TeamPickerProps) {
         }}
       />
       <div className="team-picker__teams">
-        {Object.entries(room.teams).map(([id, team]) => {
+        {teams.map(([id, team]) => {
           const names = playersIn(room, id).map((player) => player.name)
           const full = !freeSeat(room, id)
           return (
