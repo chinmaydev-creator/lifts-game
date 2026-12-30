@@ -1,10 +1,11 @@
 import { pointsNow } from '../../game/gameReducer'
+import { describeResult } from '../../game/describeResult'
 import { rankTeams } from '../../game/ranking'
 import { RULES } from '../../game/rules'
 import type { Game } from '../../game/types'
 import type { Room } from '../../online/room'
 import { useHostGame } from '../../online/useHostGame'
-import { secondsUntil, useServerTime } from '../../online/useServerTime'
+import { secondsUntil, useGameTime } from '../../online/useServerTime'
 import { teamTheme } from '../../theme/teamColours'
 import { Button } from '../Button'
 import { PointsLabel } from '../PointsLabel'
@@ -16,7 +17,7 @@ type OrganiserScreenProps = { code: string; room: Room; onNewGame: () => void }
 
 /** Where the organiser runs the game. It shows the correct answer. */
 export function OrganiserScreen({ code, room, onNewGame }: OrganiserScreenProps) {
-  const { game, error, run } = useHostGame(code)
+  const { game, error, run } = useHostGame(code, room)
 
   if (!game) {
     return <main className="organiser-screen">{error || 'Loading the game…'}</main>
@@ -81,8 +82,7 @@ type TurnProps = { game: Game; teamName: string }
 
 function TurnHeader({ game, teamName }: TurnProps) {
   const { turn, pausedAt } = game
-  const now = useServerTime()
-  const time = pausedAt ?? now
+  const time = useGameTime(game)
   const points = pointsNow(turn, time)
   const bonusLeft =
     turn.phase === 'question'
@@ -153,13 +153,7 @@ function describe({ turn }: Game, teamName: string): string {
       return 'They can see the options.'
     case 'marking':
       return 'They’ve answered. Is it right?'
-    case 'result': {
-      const moved = Math.abs(turn.floorsMoved)
-      const floors = `${moved} ${moved === 1 ? 'floor' : 'floors'}`
-      if (turn.outcome === 'skipped') return 'Turn skipped. The lift stays put.'
-      if (turn.outcome === 'correct') return `Correct! Up ${floors}.`
-      const reason = turn.outcome === 'timeout' ? 'Out of time.' : 'Wrong.'
-      return moved ? `${reason} Down ${floors}.` : `${reason} The lift stays put.`
-    }
+    case 'result':
+      return describeResult(turn)
   }
 }

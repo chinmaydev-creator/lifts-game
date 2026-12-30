@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createGame, gameReducer, type GameAction } from '../game/gameReducer'
 import type { Game, Team } from '../game/types'
+import type { PlayerAction, Room } from './room'
 import { loadSecrets, noteWhenClosed, saveGame, serverNow } from './rooms'
 
 /** An action without the parts this hook fills in. */
@@ -20,11 +21,27 @@ export async function startGame(
   await saveGame(code, createGame({ teams, winningFloor, questions, now: serverNow() }))
 }
 
+function toGameAction(teamId: string, { type, value }: PlayerAction): HostAction {
+  switch (type) {
+    case 'chooseCategory':
+      return { type, teamId, category: value }
+    case 'submitAnswer':
+      return { type, teamId, answer: value }
+    case 'decideReveal':
+      return { type, teamId, reveal: value === 'yes' }
+    case 'chooseOption':
+      return { type, teamId, option: value }
+  }
+}
+
+/** Waits this long after time is up, for answers sent at the last moment. */
+const GRACE = 500
+
 /**
- * Runs the game in the organiser's browser: applies actions, watches the
- * clock and saves every change.
+ * Runs the game in the organiser's browser: applies the organiser's and the
+ * players' actions, watches the clock and saves every change.
  */
-export function useHostGame(code: string) {
+export function useHostGame(code: string, room: Room) {
   const [game, setGame] = useState<Game | null>(null)
   const [error, setError] = useState('')
   const latest = useRef<Game | null>(null)
@@ -75,10 +92,31 @@ export function useHostGame(code: string) {
     }
   }, [code])
 
+  // Apply what players sent, oldest first, so the first answer counts.
+  const loaded = game !== null
+  const handled = useRef(new Map<string, number>())
+  useEffect(() => {
+    if (!loaded) return
+    const fresh = Object.entries(room.actions ?? {})
+      .filter(([uid, action]) => handled.current.get(uid) !== action.sentAt)
+      .sort(([, a], [, b]) => a.sentAt - b.sentAt)
+    for (const [uid, action] of fresh) {
+      handled.current.set(uid, action.sentAt)
+      const player = room.players?.[uid]
+      const { phaseStartedAt } = latest.current!.turn
+      // Skip anything from an earlier phase. Clocks can differ by a moment.
+      if (!player || action.sentAt < phaseStartedAt - 1000) continue
+      runLatest.current(
+        toGameAction(player.teamId, action),
+        Math.max(action.sentAt, phaseStartedAt),
+      )
+    }
+  }, [loaded, room.actions, room.players])
+
   useEffect(() => {
     const timer = setInterval(() => {
       const { deadline } = latest.current?.turn ?? {}
-      if (deadline && serverNow() >= deadline) runLatest.current({ type: 'timeUp' })
+      if (deadline && serverNow() >= deadline + GRACE) runLatest.current({ type: 'timeUp' })
     }, 200)
     return () => clearInterval(timer)
   }, [])

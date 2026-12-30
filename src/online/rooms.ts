@@ -21,7 +21,7 @@ import {
 } from 'firebase/database'
 import { toPublicGame } from '../game/publicGame'
 import type { Game, Question } from '../game/types'
-import { freeSeat, isCode, newCode, type Room } from './room'
+import { freeSeat, isCode, newCode, type PlayerAction, type Room } from './room'
 
 const env = import.meta.env
 const useEmulator = !env.VITE_FIREBASE_DATABASE_URL
@@ -200,6 +200,14 @@ export async function removePlayer(code: string, room: Room, uid: string) {
   await save(`rooms/${code}`, {
     [`players/${uid}`]: null,
     [`seats/${player.teamId}/${player.seat}`]: null,
+  })
+}
+
+/** Sends a player's tap or answer to the organiser. */
+export async function sendAction(code: string, action: Omit<PlayerAction, 'sentAt'>) {
+  const uid = await signIn()
+  await save(`rooms/${code}/actions`, {
+    [uid]: { ...action, sentAt: serverTimestamp() },
   })
 }
 

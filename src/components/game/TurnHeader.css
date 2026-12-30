@@ -1,0 +1,36 @@
+.turn-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 16px;
+  min-height: 78px;
+}
+
+.turn-header h2 {
+  font-size: 24px;
+  overflow-wrap: anywhere;
+}
+
+.turn-header p {
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.turn-header .turn-header__seconds {
+  color: var(--team-text);
+  font: 700 64px/0.95 var(--font-number);
+}
+
+.turn-header__bar {
+  grid-column: 1 / -1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.turn-header__bar div {
+  height: 100%;
+  background: var(--team-fill);
+  transform: scaleX(var(--left));
+  transform-origin: left;
+}

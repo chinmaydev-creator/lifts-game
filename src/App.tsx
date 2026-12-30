@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button } from './components/Button'
-import { Building } from './components/building/Building'
+import { GameScreen } from './components/game/GameScreen'
 import { JoinScreen } from './components/join/JoinScreen'
 import { TeamPicker } from './components/join/TeamPicker'
 import { WaitingScreen } from './components/join/WaitingScreen'
@@ -88,7 +88,7 @@ function RoomScreen({ code, watching, goTo, onOrganise }: RoomScreenProps) {
   // Watching comes first, so the organiser can open the scoreboard in a
   // second tab for a projector.
   if (watching) {
-    return room.game ? <WatchGame room={room} /> : <Lobby code={code} room={room} />
+    return room.game ? <GameScreen code={code} room={room} /> : <Lobby code={code} room={room} />
   }
   if (uid === room.hostUid) {
     return room.game ? (
@@ -111,7 +111,7 @@ function RoomScreen({ code, watching, goTo, onOrganise }: RoomScreenProps) {
       />
     )
   }
-  if (room.game) return <WatchGame room={room} />
+  if (room.game) return <GameScreen code={code} room={room} uid={uid} />
   return (
     <WaitingScreen
       room={room}
@@ -138,18 +138,4 @@ function RunGame(props: { code: string; room: Room; onNewGame: () => void }) {
     )
   }
   return <OrganiserScreen {...props} />
-}
-
-/** The race. Steps 6 and 7 add the question and the ranking. */
-function WatchGame({ room }: { room: Room }) {
-  const game = room.game!
-  return (
-    <main>
-      <Building
-        teams={game.teams}
-        winningFloor={game.winningFloor}
-        activeTeamId={game.status === 'playing' ? game.turn.teamId : undefined}
-      />
-    </main>
-  )
 }

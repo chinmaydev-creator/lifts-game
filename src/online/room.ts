@@ -11,12 +11,25 @@ export type Room = {
   players?: Record<string, RoomPlayer>
   /** Who sits where: team id, then seat, then user id. */
   seats?: Record<string, Partial<Record<Seat, string>>>
+  /** The last thing each player did, by user id. */
+  actions?: Record<string, PlayerAction>
   /** Missing until the organiser starts. */
   game?: PublicGame
 }
 
 export type RoomTeam = { name: string; colour: TeamColour }
 export type RoomPlayer = { name: string; teamId: string; seat: Seat }
+
+/** A tap or answer from a phone. The organiser's browser decides if it counts. */
+export type PlayerAction = {
+  type: 'chooseCategory' | 'submitAnswer' | 'decideReveal' | 'chooseOption'
+  /** The category, answer or option. For decideReveal, 'yes' or 'no'. */
+  value: string
+  /** Set by the server, so a phone can't pretend it was quicker. */
+  sentAt: number
+}
+
+export const ANSWER_LENGTH = 100
 
 /** Two seats per team. database.rules.json has the same limit. */
 export const SEATS = ['s1', 's2'] as const

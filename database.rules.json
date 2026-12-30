@@ -5,7 +5,7 @@
         // Anyone signed in who knows the code can look. Nobody can list rooms.
         ".read": "auth !== null",
         // A room can be created once. After that, only players and seats change.
-        ".write": "auth !== null && !data.exists() && newData.child('hostUid').val() === auth.uid && !newData.child('players').exists() && !newData.child('seats').exists() && !newData.child('game').exists()",
+        ".write": "auth !== null && !data.exists() && newData.child('hostUid').val() === auth.uid && !newData.child('players').exists() && !newData.child('seats').exists() && !newData.child('game').exists() && !newData.child('actions').exists()",
         ".validate": "$code.matches(/^[A-HJ-NP-Z2-9]{5}$/) && newData.hasChildren(['hostUid', 'createdAt', 'winningFloor', 'teams'])",
 
         "hostUid": { ".validate": "newData.isString()" },
@@ -42,6 +42,18 @@
               ".write": "auth !== null && data.parent().parent().parent().child('hostUid').exists() && ((newData.val() === auth.uid && (!data.exists() || data.val() === auth.uid)) || (!newData.exists() && (data.val() === auth.uid || auth.uid === data.parent().parent().parent().child('hostUid').val()) && !(newData.parent().parent().parent().child('players').child(data.val()).child('teamId').val() === $team && newData.parent().parent().parent().child('players').child(data.val()).child('seat').val() === $seat)))",
               ".validate": "$seat.matches(/^s[12]$/) && newData.parent().parent().parent().child('players').child(newData.val()).child('teamId').val() === $team && newData.parent().parent().parent().child('players').child(newData.val()).child('seat').val() === $seat"
             }
+          }
+        },
+        // Each player has one slot for their last tap or answer. The time must
+        // be the server's own.
+        "actions": {
+          "$uid": {
+            ".write": "auth !== null && auth.uid === $uid && newData.exists() && data.parent().parent().child('players').child($uid).exists()",
+            ".validate": "newData.hasChildren(['type', 'value', 'sentAt'])",
+            "type": { ".validate": "newData.isString() && newData.val().matches(/^(chooseCategory|submitAnswer|decideReveal|chooseOption)$/)" },
+            "value": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 100" },
+            "sentAt": { ".validate": "newData.val() === now" },
+            "$other": { ".validate": false }
           }
         },
         // The public part of the game, as text. Only the organiser writes it.

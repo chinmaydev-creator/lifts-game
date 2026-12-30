@@ -1,0 +1,103 @@
+.turn-panel {
+  display: grid;
+  align-content: start;
+  gap: 28px;
+  max-width: 820px;
+  padding: 34px 40px;
+}
+
+.turn-panel__question {
+  display: grid;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+
+.turn-panel h1 {
+  font-size: 36px;
+}
+
+.turn-panel__result {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.turn-panel__fact {
+  color: var(--ink-soft);
+}
+
+.turn-panel__fact strong {
+  margin-left: 6px;
+  color: var(--team-text);
+  font: 600 24px/1.2 var(--font-heading);
+}
+
+.turn-panel__stage {
+  display: grid;
+  gap: 12px;
+}
+
+/* Buttons with a short note under them, shared by every stage. */
+.turn-panel__choices {
+  display: grid;
+  gap: 10px;
+}
+
+.turn-panel__choices .button {
+  overflow-wrap: anywhere;
+}
+
+.turn-panel__hint,
+.turn-panel__yours {
+  color: var(--ink-soft);
+}
+
+.turn-panel__error {
+  font-weight: 600;
+}
+
+.turn-panel__error:empty {
+  display: none;
+}
+
+.turn-panel__options {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.turn-panel__options li {
+  padding: 12px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  /* The buttons sit at the bottom of the phone, close to the thumb. */
+  .turn-panel {
+    grid-template-rows: auto auto 1fr;
+    align-content: stretch;
+    gap: 22px;
+    padding: 18px 20px 24px;
+  }
+
+  .turn-panel h1 {
+    font-size: 27px;
+  }
+
+  .turn-panel__stage {
+    align-content: end;
+  }
+
+  .turn-panel__choices--pairs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .turn-panel__choices--pairs .button {
+    min-height: 76px;
+    padding: 10px 12px;
+    font-size: 18px;
+  }
+}

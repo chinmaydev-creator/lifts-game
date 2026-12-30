@@ -1,14 +1,23 @@
 import { useEffect, useState } from 'react'
+import type { PublicGame } from '../game/publicGame'
 import { serverNow } from './rooms'
 
-/** The server's time, updated five times a second for countdowns. */
-export function useServerTime(): number {
+type Timed = {
+  pausedAt: number | null
+  turn: Pick<PublicGame['turn'], 'phaseStartedAt'>
+}
+
+/**
+ * The time to count down from, updated five times a second. It stands still
+ * during a pause, and never starts before the phase does.
+ */
+export function useGameTime({ pausedAt, turn }: Timed): number {
   const [now, setNow] = useState(serverNow)
   useEffect(() => {
     const timer = setInterval(() => setNow(serverNow()), 200)
     return () => clearInterval(timer)
   }, [])
-  return now
+  return pausedAt ?? Math.max(now, turn.phaseStartedAt)
 }
 
 /** Whole seconds until a time, never below 0. */

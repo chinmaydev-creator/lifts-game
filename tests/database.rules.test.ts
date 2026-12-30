@@ -137,6 +137,31 @@ describe('the game', () => {
   })
 })
 
+describe('player actions', () => {
+  const action = { type: 'submitAnswer', value: 'Kosi', sentAt: serverTimestamp() }
+  const slot = `${ROOM}/actions/a`
+  beforeEach(() => join('a'))
+
+  it('can be sent by a player, more than once', async () => {
+    await assertSucceeds(set(at('a', slot), action))
+    await assertSucceeds(set(at('a', slot), { ...action, value: 'Mars' }))
+  })
+  it('cannot be sent as someone else, or without joining', async () => {
+    await assertFails(set(at('b', slot), action))
+    await assertFails(set(at('host', slot), action))
+    await assertFails(set(at('b', `${ROOM}/actions/b`), action))
+  })
+  it('cannot fake the time', async () => {
+    await assertFails(set(at('a', slot), { ...action, sentAt: Date.now() - 20_000 }))
+    await assertFails(set(at('a', slot), { type: 'submitAnswer', value: 'Kosi' }))
+  })
+  it('must be a known action of a sensible length', async () => {
+    await assertFails(set(at('a', slot), { ...action, type: 'markAnswer' }))
+    await assertFails(set(at('a', slot), { ...action, value: 'x'.repeat(101) }))
+    await assertFails(set(at('a', slot), { ...action, points: '99' }))
+  })
+})
+
 describe('leaving', () => {
   const leave = { 'players/a': null, 'seats/t1/s1': null }
   beforeEach(() => join('a'))
