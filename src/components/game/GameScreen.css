@@ -4,21 +4,9 @@
   min-height: 100svh;
 }
 
-.game-screen__end {
-  padding: 34px 40px;
-}
-
-.game-screen__end h1 {
-  font-size: 40px;
-}
-
 @media (max-width: 900px) {
   .game-screen {
     grid-template-rows: auto 1fr;
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .game-screen__end {
-    padding: 24px 20px;
   }
 }

@@ -27,6 +27,7 @@ export function toPublicGame(game: Game): PublicGame {
     teams: game.teams,
     pausedAt: game.pausedAt,
     turn: {
+      number: turn.number,
       teamId: turn.teamId,
       phase,
       phaseStartedAt: turn.phaseStartedAt,

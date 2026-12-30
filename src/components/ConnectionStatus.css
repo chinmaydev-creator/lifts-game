@@ -1,0 +1,13 @@
+.connection-status {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 1;
+  padding: 10px 20px;
+  background: var(--ink);
+  color: var(--page);
+  text-align: center;
+}
+
+.connection-status:empty {
+  display: none;
+}

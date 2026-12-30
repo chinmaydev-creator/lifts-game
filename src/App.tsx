@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState, type ComponentProps } from 'react'
 import { Button } from './components/Button'
+import { ConnectionStatus } from './components/ConnectionStatus'
 import { GameScreen } from './components/game/GameScreen'
 import { JoinScreen } from './components/join/JoinScreen'
 import { TeamPicker } from './components/join/TeamPicker'
@@ -8,11 +9,11 @@ import { Lobby } from './components/lobby/Lobby'
 import { OrganiserScreen } from './components/organiser/OrganiserScreen'
 import { SetupScreen } from './components/setup/SetupScreen'
 import { playersIn, type Room } from './online/room'
-import { createRoom, joinTeam, removePlayer } from './online/rooms'
+import { createRoom, joinTeam, removePlayer, showOnline } from './online/rooms'
 import { useGameUrl } from './online/useGameUrl'
 import { startGame } from './online/useHostGame'
 import { useOnlyTab } from './online/useOnlyTab'
-import { useRoom } from './online/useRoom'
+import { useRoom, type RoomState } from './online/useRoom'
 import './App.css'
 
 export default function App() {
@@ -56,10 +57,35 @@ type RoomScreenProps = {
   onOrganise: () => void
 }
 
-/** Picks the screen for whoever is looking: organiser, player or spectator. */
-function RoomScreen({ code, watching, goTo, onOrganise }: RoomScreenProps) {
+/** Follows one game, and shows others that we're connected. */
+function RoomScreen(props: RoomScreenProps) {
+  const { code, watching } = props
   const state = useRoom(code)
 
+  const inGame =
+    state.status === 'ready' &&
+    (state.uid === state.room.hostUid || state.uid in (state.room.players ?? {}))
+  const onlineAs = inGame && !watching ? state.uid : undefined
+  useEffect(() => {
+    if (onlineAs) return showOnline(code, onlineAs)
+  }, [code, onlineAs])
+
+  return (
+    <>
+      <ConnectionStatus />
+      <RoomContent {...props} state={state} />
+    </>
+  )
+}
+
+/** Picks the screen for whoever is looking: organiser, player or spectator. */
+function RoomContent({
+  code,
+  watching,
+  goTo,
+  onOrganise,
+  state,
+}: RoomScreenProps & { state: RoomState }) {
   if (state.status === 'loading') {
     return <main className="app-message">Finding game {code}…</main>
   }
@@ -92,7 +118,12 @@ function RoomScreen({ code, watching, goTo, onOrganise }: RoomScreenProps) {
   }
   if (uid === room.hostUid) {
     return room.game ? (
-      <RunGame code={code} room={room} onNewGame={onOrganise} />
+      <RunGame
+        code={code}
+        room={room}
+        onNewGame={onOrganise}
+        onRemove={(player) => removePlayer(code, room, player)}
+      />
     ) : (
       <Lobby
         code={code}
@@ -128,7 +159,7 @@ function teamsToPlay(room: Room) {
     .map(([id, team]) => ({ id, ...team }))
 }
 
-function RunGame(props: { code: string; room: Room; onNewGame: () => void }) {
+function RunGame(props: ComponentProps<typeof OrganiserScreen>) {
   if (!useOnlyTab(props.code)) {
     return (
       <main className="app-message">

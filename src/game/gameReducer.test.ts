@@ -178,6 +178,7 @@ describe('turns', () => {
   it('goes round every team in order', () => {
     const t = new TestGame().category().type().mark(true).next()
     expect(t.game.turn.teamId).toBe('y')
+    expect(t.game.turn.number).toBe(2)
     t.category('Math', 'y').type('30', 'y').mark(true).next()
     expect(t.game.turn.teamId).toBe('x')
   })

@@ -59,7 +59,7 @@ export function createGame({
     questions,
     usedQuestionIds: [],
     teams: teams.map((team) => ({ ...team, floor: 0 })),
-    turn: startTurn(teams[0].id, now),
+    turn: startTurn(1, teams[0].id, now),
     pausedAt: null,
   }
 }
@@ -136,7 +136,7 @@ export function gameReducer(game: Game, action: GameAction): Game {
       if (turn.phase !== 'result') return game
       const current = game.teams.findIndex((team) => team.id === turn.teamId)
       const next = game.teams[(current + 1) % game.teams.length]
-      return { ...game, turn: startTurn(next.id, action.now) }
+      return { ...game, turn: startTurn(turn.number + 1, next.id, action.now) }
     }
 
     case 'pause':
@@ -186,8 +186,9 @@ function enterPhase(turn: Turn, phase: Phase, now: number): Turn {
   }
 }
 
-function startTurn(teamId: string, now: number): Turn {
+function startTurn(number: number, teamId: string, now: number): Turn {
   const blank: Turn = {
+    number,
     teamId,
     phase: 'category',
     phaseStartedAt: now,

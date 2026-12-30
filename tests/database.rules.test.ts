@@ -137,8 +137,23 @@ describe('the game', () => {
   })
 })
 
+describe('who is online', () => {
+  it('is shown by players and the organiser, for themselves', async () => {
+    await join('a')
+    await assertSucceeds(set(at('a', `${ROOM}/online/a`), true))
+    await assertSucceeds(set(at('a', `${ROOM}/online/a`), null))
+    await assertSucceeds(set(at('host', `${ROOM}/online/host`), true))
+    await assertFails(set(at('host', `${ROOM}/online/a`), true))
+    await assertFails(set(at('a', `${ROOM}/online/a`), 'yes'))
+    await assertFails(set(at('b', `${ROOM}/online/b`), true))
+    await assertSucceeds(
+      update(at('b', ROOM), { ...sit('b', 't2'), 'online/b': true }),
+    )
+  })
+})
+
 describe('player actions', () => {
-  const action = { type: 'submitAnswer', value: 'Kosi', sentAt: serverTimestamp() }
+  const action = { type: 'submitAnswer', value: 'Kosi', turn: 1, sentAt: serverTimestamp() }
   const slot = `${ROOM}/actions/a`
   beforeEach(() => join('a'))
 
@@ -153,7 +168,7 @@ describe('player actions', () => {
   })
   it('cannot fake the time', async () => {
     await assertFails(set(at('a', slot), { ...action, sentAt: Date.now() - 20_000 }))
-    await assertFails(set(at('a', slot), { type: 'submitAnswer', value: 'Kosi' }))
+    await assertFails(set(at('a', slot), { type: 'submitAnswer', value: 'Kosi', turn: 1 }))
   })
   it('must be a known action of a sensible length', async () => {
     await assertFails(set(at('a', slot), { ...action, type: 'markAnswer' }))

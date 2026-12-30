@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ScoreboardLink } from '../ScoreboardLink'
 import { gameLink } from '../../online/useGameUrl'
 import { playersIn, SEATS, type Room } from '../../online/room'
 import { teamTheme } from '../../theme/teamColours'
@@ -64,6 +65,7 @@ export function Lobby({ code, room, onRemove, onStart }: LobbyProps) {
         </p>
         <div className="lobby__share">
           <Button onClick={copyLink}>Copy link to join</Button>
+          {onStart && <ScoreboardLink code={code} />}
           <p role="status">{message}</p>
         </div>
 
@@ -80,7 +82,10 @@ export function Lobby({ code, room, onRemove, onStart }: LobbyProps) {
                 <h3>{team.name}</h3>
                 {players.map((player) => (
                   <p key={player.uid} className="lobby__player">
-                    <span>{player.name}</span>
+                    <span>
+                      {player.name}
+                      {!player.online && ' (offline)'}
+                    </span>
                     {onRemove && (
                       <button
                         type="button"

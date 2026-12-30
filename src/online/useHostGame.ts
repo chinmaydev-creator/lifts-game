@@ -3,6 +3,7 @@ import { createGame, gameReducer, type GameAction } from '../game/gameReducer'
 import type { Game, Team } from '../game/types'
 import type { PlayerAction, Room } from './room'
 import { loadSecrets, noteWhenClosed, saveGame, serverNow } from './rooms'
+import { useConnected } from './useConnected'
 
 /** An action without the parts this hook fills in. */
 type WithoutClock<A> = A extends unknown ? Omit<A, 'now' | 'random'> : never
@@ -92,6 +93,12 @@ export function useHostGame(code: string, room: Room) {
     }
   }, [code])
 
+  // Without internet, answers can't arrive, so stop the clock.
+  const connected = useConnected()
+  useEffect(() => {
+    if (!connected && latest.current?.turn.deadline) runLatest.current({ type: 'pause' })
+  }, [connected])
+
   // Apply what players sent, oldest first, so the first answer counts.
   const loaded = game !== null
   const handled = useRef(new Map<string, number>())
@@ -103,9 +110,11 @@ export function useHostGame(code: string, room: Room) {
     for (const [uid, action] of fresh) {
       handled.current.set(uid, action.sentAt)
       const player = room.players?.[uid]
-      const { phaseStartedAt } = latest.current!.turn
-      // Skip anything from an earlier phase. Clocks can differ by a moment.
-      if (!player || action.sentAt < phaseStartedAt - 1000) continue
+      const { number, phaseStartedAt } = latest.current!.turn
+      // Skip anything from an earlier turn or phase, such as an answer held up
+      // by bad signal. Clocks can differ by a moment.
+      if (!player || action.turn !== number) continue
+      if (action.sentAt < phaseStartedAt - 1000) continue
       runLatest.current(
         toGameAction(player.teamId, action),
         Math.max(action.sentAt, phaseStartedAt),

@@ -1,6 +1,6 @@
+import { useState } from 'react'
 import { pointsNow } from '../../game/gameReducer'
 import { describeResult } from '../../game/describeResult'
-import { rankTeams } from '../../game/ranking'
 import { RULES } from '../../game/rules'
 import type { Game } from '../../game/types'
 import type { Room } from '../../online/room'
@@ -9,67 +9,72 @@ import { secondsUntil, useGameTime } from '../../online/useServerTime'
 import { teamTheme } from '../../theme/teamColours'
 import { Button } from '../Button'
 import { PointsLabel } from '../PointsLabel'
+import { RankingScreen } from '../ranking/RankingScreen'
+import { ScoreboardLink } from '../ScoreboardLink'
 import { OrganiserBar } from './OrganiserBar'
 import { TeamList } from './TeamList'
 import './OrganiserScreen.css'
 
-type OrganiserScreenProps = { code: string; room: Room; onNewGame: () => void }
+type OrganiserScreenProps = {
+  code: string
+  room: Room
+  onNewGame: () => void
+  onRemove: (uid: string) => Promise<void>
+}
 
 /** Where the organiser runs the game. It shows the correct answer. */
-export function OrganiserScreen({ code, room, onNewGame }: OrganiserScreenProps) {
+export function OrganiserScreen({
+  code,
+  room,
+  onNewGame,
+  onRemove,
+}: OrganiserScreenProps) {
+  const [removeError, setRemoveError] = useState('')
   const { game, error, run } = useHostGame(code, room)
 
   if (!game) {
     return <main className="organiser-screen">{error || 'Loading the game…'}</main>
   }
 
+  if (game.status === 'finished') {
+    return <RankingScreen game={game} room={room} onNewGame={onNewGame} />
+  }
+
   const { turn } = game
   const team = game.teams.find(({ id }) => id === turn.teamId)!
-  const finished = game.status === 'finished'
-  const winners = rankTeams(game.teams).filter(({ rank }) => rank === 1)
 
   return (
-    <main
-      className="organiser-screen"
-      style={teamTheme(finished ? winners[0].colour : team.colour)}
-    >
+    <main className="organiser-screen" style={teamTheme(team.colour)}>
       <section className="organiser-screen__turn">
-        {finished ? (
-          <>
-            <h1>
-              {winners.length === 1
-                ? `${winners[0].name} wins!`
-                : `It’s a tie: ${winners.map(({ name }) => name).join(', ')}`}
-            </h1>
-            <Button variant="primary" onClick={onNewGame}>
-              New game
-            </Button>
-          </>
-        ) : (
-          <>
-            <TurnHeader game={game} teamName={team.name} />
-            <TurnDetails game={game} teamName={team.name} />
-            <OrganiserBar game={game} run={run} />
-          </>
-        )}
+        <TurnHeader game={game} teamName={team.name} />
+        <TurnDetails game={game} teamName={team.name} />
+        <OrganiserBar game={game} run={run} />
         <p className="organiser-screen__error" role="alert">
-          {error}
+          {error || removeError}
         </p>
       </section>
 
       <aside className="organiser-screen__side">
-        <h2>{finished ? 'Final ranking' : 'Turn order'}</h2>
-        <TeamList game={game} room={room} />
-        {!finished && (
-          <Button
-            variant="outline"
-            onClick={() => {
-              if (window.confirm('End the game for everyone?')) run({ type: 'endGame' })
-            }}
-          >
-            End game and show ranking
-          </Button>
-        )}
+        <h2>Turn order</h2>
+        <TeamList
+          game={game}
+          room={room}
+          onRemove={(uid) =>
+            onRemove(uid).then(
+              () => setRemoveError(''),
+              () => setRemoveError('Could not remove that player. Try again.'),
+            )
+          }
+        />
+        <ScoreboardLink code={code} />
+        <Button
+          variant="outline"
+          onClick={() => {
+            if (window.confirm('End the game for everyone?')) run({ type: 'endGame' })
+          }}
+        >
+          End game and show ranking
+        </Button>
         <p className="organiser-screen__code">
           Game code <strong>{code}</strong>
         </p>

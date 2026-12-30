@@ -17,6 +17,7 @@ import {
   onValue,
   ref,
   serverTimestamp,
+  set,
   update,
 } from 'firebase/database'
 import { toPublicGame } from '../game/publicGame'
@@ -180,6 +181,7 @@ export async function joinTeam(code: string, teamId: string, name: string) {
     const changes: Record<string, unknown> = {
       [`players/${uid}`]: { name: name.trim(), teamId, seat },
       [`seats/${teamId}/${seat}`]: uid,
+      [`online/${uid}`]: true,
     }
     if (old && old.teamId !== teamId) {
       changes[`seats/${old.teamId}/${old.seat}`] = null
@@ -209,6 +211,39 @@ export async function sendAction(code: string, action: Omit<PlayerAction, 'sentA
   await save(`rooms/${code}/actions`, {
     [uid]: { ...action, sentAt: serverTimestamp() },
   })
+}
+
+/** Calls onChange with false when the connection drops, and true when it's back. */
+export function watchConnection(onChange: (connected: boolean) => void): () => void {
+  return onValue(ref(db, '.info/connected'), (snapshot) =>
+    onChange(snapshot.val() === true),
+  )
+}
+
+/** Shows others that this player or organiser is connected. */
+export function showOnline(code: string, uid: string): () => void {
+  const mine = ref(db, `rooms/${code}/online/${uid}`)
+  let connected = false
+  let stopped = false
+  const show = () => {
+    if (connected && !stopped) set(mine, true).catch(() => (stopped = true))
+  }
+  const stopConnection = watchConnection((now) => {
+    connected = now
+    // The server clears it when we drop off. Needed again after each drop.
+    if (connected) onDisconnect(mine).remove()
+    show()
+  })
+  // Closing a second tab clears it for this one too, so put it back.
+  const stopMine = onValue(mine, (snapshot) => {
+    if (!snapshot.exists()) show()
+  })
+  return () => {
+    stopped = true
+    stopConnection()
+    stopMine()
+    set(mine, null).catch(() => {})
+  }
 }
 
 /** What only the organiser can read: the questions and the whole game. */

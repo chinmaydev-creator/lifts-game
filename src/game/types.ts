@@ -29,6 +29,8 @@ export type Phase =
 export type Outcome = 'correct' | 'wrong' | 'timeout' | 'skipped'
 
 export type Turn = {
+  /** 1 for the first turn of the game, then 2, 3… */
+  number: number
   teamId: string
   phase: Phase
   /** Times are in milliseconds, like Date.now(). */

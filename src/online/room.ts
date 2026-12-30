@@ -11,6 +11,8 @@ export type Room = {
   players?: Record<string, RoomPlayer>
   /** Who sits where: team id, then seat, then user id. */
   seats?: Record<string, Partial<Record<Seat, string>>>
+  /** Who is connected right now, by user id. */
+  online?: Record<string, true>
   /** The last thing each player did, by user id. */
   actions?: Record<string, PlayerAction>
   /** Missing until the organiser starts. */
@@ -25,6 +27,8 @@ export type PlayerAction = {
   type: 'chooseCategory' | 'submitAnswer' | 'decideReveal' | 'chooseOption'
   /** The category, answer or option. For decideReveal, 'yes' or 'no'. */
   value: string
+  /** Which turn it was meant for, in case it arrives late. */
+  turn: number
   /** Set by the server, so a phone can't pretend it was quicker. */
   sentAt: number
 }
@@ -62,11 +66,17 @@ export function freeSeat(room: Room, teamId: string): Seat | undefined {
   return SEATS.find((seat) => !room.seats?.[teamId]?.[seat])
 }
 
+export function isOnline(room: Room, uid: string): boolean {
+  return room.online?.[uid] === true
+}
+
 /** A team's players in seat order. */
 export function playersIn(room: Room, teamId: string) {
   return SEATS.flatMap((seat) => {
     const uid = room.seats?.[teamId]?.[seat]
     const player = uid && room.players?.[uid]
-    return uid && player ? [{ uid, name: player.name }] : []
+    return uid && player
+      ? [{ uid, name: player.name, online: isOnline(room, uid) }]
+      : []
   })
 }

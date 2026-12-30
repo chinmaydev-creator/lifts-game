@@ -44,14 +44,22 @@
             }
           }
         },
+        // Who is connected. Players and the organiser set only their own.
+        "online": {
+          "$uid": {
+            ".write": "auth !== null && auth.uid === $uid && (!newData.exists() || newData.parent().parent().child('players').child($uid).exists() || data.parent().parent().child('hostUid').val() === $uid)",
+            ".validate": "newData.val() === true"
+          }
+        },
         // Each player has one slot for their last tap or answer. The time must
         // be the server's own.
         "actions": {
           "$uid": {
             ".write": "auth !== null && auth.uid === $uid && newData.exists() && data.parent().parent().child('players').child($uid).exists()",
-            ".validate": "newData.hasChildren(['type', 'value', 'sentAt'])",
+            ".validate": "newData.hasChildren(['type', 'value', 'turn', 'sentAt'])",
             "type": { ".validate": "newData.isString() && newData.val().matches(/^(chooseCategory|submitAnswer|decideReveal|chooseOption)$/)" },
             "value": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 100" },
+            "turn": { ".validate": "newData.isNumber()" },
             "sentAt": { ".validate": "newData.val() === now" },
             "$other": { ".validate": false }
           }

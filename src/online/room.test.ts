@@ -23,6 +23,6 @@ it('tidies typed codes', () => {
 it('finds free seats and players', () => {
   expect(freeSeat(room, 't1')).toBe('s1')
   expect(freeSeat({ ...room, seats: { t1: { s1: 'b', s2: 'a' } } }, 't1')).toBeUndefined()
-  expect(playersIn(room, 't1')).toEqual([{ uid: 'a', name: 'Asha' }])
+  expect(playersIn(room, 't1')).toEqual([{ uid: 'a', name: 'Asha', online: false }])
   expect(playersIn(room, 't2')).toEqual([])
 })

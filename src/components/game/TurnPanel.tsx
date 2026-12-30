@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { describeResult } from '../../game/describeResult'
 import type { PublicGame } from '../../game/publicGame'
 import { RULES } from '../../game/rules'
-import type { PlayerAction, Room } from '../../online/room'
+import { isOnline, type PlayerAction, type Room } from '../../online/room'
 import { sendAction } from '../../online/rooms'
+import { useConnected } from '../../online/useConnected'
 import { secondsUntil, useGameTime } from '../../online/useServerTime'
 import { PointsLabel } from '../PointsLabel'
 import { CategoryStage } from './CategoryStage'
@@ -36,6 +37,8 @@ export function TurnPanel({ code, room, game, uid }: TurnPanelProps) {
   const myTeamId = uid ? room.players?.[uid]?.teamId : undefined
   const myTurn = myTeamId === turn.teamId
   const paused = pausedAt !== null
+  const connected = useConnected()
+  const hostAway = connected && !isOnline(room, room.hostUid)
 
   // Kept here so a half-typed answer survives the offer to reveal options.
   const [draft, setDraft] = useState('')
@@ -55,12 +58,12 @@ export function TurnPanel({ code, room, game, uid }: TurnPanelProps) {
   const send: StageProps['onSend'] = (type, value) => {
     setSentIn(phase)
     setError('')
-    sendAction(code, { type, value }).catch(() => {
+    sendAction(code, { type, value, turn: turn.number }).catch(() => {
       setSentIn('')
       setError('That didn’t send. Check your internet and try again.')
     })
   }
-  const stage: StageProps = { disabled: sending || paused, onSend: send }
+  const stage: StageProps = { disabled: sending || paused || !connected, onSend: send }
 
   return (
     <section className="turn-panel">
@@ -85,7 +88,10 @@ export function TurnPanel({ code, room, game, uid }: TurnPanelProps) {
       </div>
 
       <div className="turn-panel__stage">
-        {paused && <p role="status">The organiser has paused the game.</p>}
+        {hostAway && (
+          <p role="status">The organiser has lost connection. The game will wait.</p>
+        )}
+        {paused && !hostAway && <p role="status">The organiser has paused the game.</p>}
         {phase === 'marking' && <p role="status">The organiser is checking it.</p>}
         {myTurn ? (
           <>
