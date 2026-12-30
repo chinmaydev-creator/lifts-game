@@ -1,0 +1,98 @@
+.lobby {
+  display: grid;
+  grid-template-columns: 440px minmax(0, 1fr);
+  min-height: 100svh;
+}
+
+.lobby__panel {
+  max-width: 760px;
+  padding: 34px 40px;
+}
+
+.lobby__heading {
+  color: var(--ink-soft);
+  font-size: 22px;
+}
+
+.lobby__code {
+  font: 700 132px/1.05 var(--font-number);
+  letter-spacing: 0.06em;
+}
+
+.lobby__share {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  margin: 12px 0 32px;
+  overflow-wrap: anywhere;
+}
+
+.lobby__teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lobby__team {
+  padding: 14px 18px;
+  border-left: 14px solid var(--team-fill);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.lobby__team h3 {
+  margin-bottom: 4px;
+  font-size: 20px;
+}
+
+.lobby__player,
+.lobby__empty {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 34px;
+}
+
+.lobby__player span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lobby__player button {
+  flex: none;
+  padding: 6px 0 6px 12px;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 16px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.lobby__player button:hover {
+  color: var(--ink);
+}
+
+.lobby__empty {
+  color: var(--ink-soft);
+}
+
+@media (max-width: 900px) {
+  .lobby {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+
+  .lobby__panel {
+    padding: 24px 20px;
+  }
+
+  .lobby__code {
+    font-size: 96px;
+  }
+}

@@ -1,0 +1,184 @@
+/**
+ * The only file that talks to Firebase. To use another service, rewrite this
+ * file and keep the same functions.
+ */
+import { initializeApp } from 'firebase/app'
+import {
+  connectAuthEmulator,
+  getAuth,
+  onAuthStateChanged,
+  signInAnonymously,
+} from 'firebase/auth'
+import {
+  connectDatabaseEmulator,
+  get,
+  getDatabase,
+  onValue,
+  ref,
+  serverTimestamp,
+  set,
+  update,
+} from 'firebase/database'
+import { freeSeat, isCode, newCode, type Room } from './room'
+
+const env = import.meta.env
+const useEmulator = !env.VITE_FIREBASE_DATABASE_URL
+
+const app = initializeApp(
+  useEmulator
+    ? {
+        apiKey: 'demo',
+        projectId: 'demo-lifts',
+        databaseURL: 'https://demo-lifts-default-rtdb.firebaseio.com',
+      }
+    : {
+        apiKey: env.VITE_FIREBASE_API_KEY,
+        authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
+        databaseURL: env.VITE_FIREBASE_DATABASE_URL,
+        projectId: env.VITE_FIREBASE_PROJECT_ID,
+        appId: env.VITE_FIREBASE_APP_ID,
+      },
+)
+const auth = getAuth(app)
+const db = getDatabase(app)
+
+if (useEmulator) {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
+  connectDatabaseEmulator(db, '127.0.0.1', 9000)
+}
+
+/** A problem to show to the person, in plain words. */
+export class RoomError extends Error {
+  name = 'RoomError'
+}
+
+let signingIn: Promise<string> | undefined
+
+/**
+ * Gives this browser a private id without asking for an account. The browser
+ * remembers it, so a refresh keeps your seat or your game.
+ */
+export function signIn(): Promise<string> {
+  signingIn ??= new Promise<string>((resolve, reject) => {
+    const stop = onAuthStateChanged(
+      auth,
+      (user) => {
+        if (user) {
+          stop()
+          resolve(user.uid)
+        } else {
+          signInAnonymously(auth).catch(reject)
+        }
+      },
+      reject,
+    )
+  }).catch((error) => {
+    signingIn = undefined // let the next call try again
+    throw error
+  })
+  return signingIn
+}
+
+/** Creates a room with this browser as the organiser, and returns its code. */
+export async function createRoom(
+  details: Pick<Room, 'teams' | 'winningFloor'>,
+): Promise<string> {
+  const hostUid = await signIn()
+  // The database refuses a code that is already taken, so try another.
+  for (let attempt = 1; ; attempt++) {
+    const code = newCode()
+    try {
+      await set(ref(db, `rooms/${code}`), {
+        ...details,
+        hostUid,
+        createdAt: serverTimestamp(),
+      })
+      return code
+    } catch (error) {
+      if (attempt === 3) throw error
+    }
+  }
+}
+
+/** Calls onChange now and after every change. null means no such room. */
+export function watchRoom(
+  code: string,
+  onChange: (room: Room | null) => void,
+  onError: (error: Error) => void,
+): () => void {
+  let latest: Room | null | undefined
+  const show = () => {
+    if (latest !== undefined) onChange(latest)
+  }
+  const stop = onValue(
+    ref(db, `rooms/${code}`),
+    (snapshot) => {
+      latest = snapshot.val()
+      if (unconfirmed === 0) show()
+    },
+    onError,
+  )
+  watchers.add(show)
+  return () => {
+    watchers.delete(show)
+    stop()
+  }
+}
+
+/**
+ * Firebase reports our own changes before the server accepts them. Two people
+ * tapping the last seat would both see "You're in". So watchers wait until the
+ * server has answered.
+ */
+const watchers = new Set<() => void>()
+let unconfirmed = 0
+
+async function save(code: string, changes: Record<string, unknown>) {
+  unconfirmed++
+  try {
+    await update(ref(db, `rooms/${code}`), changes)
+  } finally {
+    unconfirmed--
+    if (unconfirmed === 0) watchers.forEach((show) => show())
+  }
+}
+
+/** Joins a team, or moves to it from another one. */
+export async function joinTeam(code: string, teamId: string, name: string) {
+  const uid = await signIn()
+  if (!isCode(code)) throw new RoomError('That game code is not right.')
+  // Someone may take the seat first, so look again and try the other one.
+  for (let attempt = 1; ; attempt++) {
+    const room: Room | null = (await get(ref(db, `rooms/${code}`))).val()
+    if (!room) throw new RoomError('That game no longer exists.')
+
+    const old = room.players?.[uid]
+    const seat = old?.teamId === teamId ? old.seat : freeSeat(room, teamId)
+    if (!seat) {
+      throw new RoomError(`${room.teams[teamId].name} is full. Pick another team.`)
+    }
+    const changes: Record<string, unknown> = {
+      [`players/${uid}`]: { name: name.trim(), teamId, seat },
+      [`seats/${teamId}/${seat}`]: uid,
+    }
+    if (old && old.teamId !== teamId) {
+      changes[`seats/${old.teamId}/${old.seat}`] = null
+    }
+    try {
+      await save(code, changes)
+      return
+    } catch (error) {
+      if (attempt === 3) throw error
+    }
+  }
+}
+
+/** Empties a player's seat: your own, or anyone's if you are the organiser. */
+export async function removePlayer(code: string, room: Room, uid: string) {
+  const player = room.players?.[uid]
+  if (!player) return
+  await save(code, {
+    [`players/${uid}`]: null,
+    [`seats/${player.teamId}/${player.seat}`]: null,
+  })
+}

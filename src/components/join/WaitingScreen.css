@@ -1,0 +1,24 @@
+.waiting-screen {
+  display: grid;
+  align-content: center;
+  gap: 12px;
+  max-width: 460px;
+  min-height: 100svh;
+  margin: 0 auto;
+  padding: 32px 24px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.waiting-screen__lift {
+  --lift-number: 72px;
+
+  width: 180px;
+  height: 200px;
+  margin: 0 auto 28px;
+}
+
+.waiting-screen__status {
+  margin-bottom: 20px;
+  color: var(--ink-soft);
+}

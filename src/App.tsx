@@ -1,71 +1,101 @@
-import { useState } from 'react'
 import { Button } from './components/Button'
-import { Building } from './components/building/Building'
-import type { Team } from './game/types'
-import { teamTheme } from './theme/teamColours'
+import { JoinScreen } from './components/join/JoinScreen'
+import { TeamPicker } from './components/join/TeamPicker'
+import { WaitingScreen } from './components/join/WaitingScreen'
+import { Lobby } from './components/lobby/Lobby'
+import type { Room } from './online/room'
+import { createRoom, joinTeam, removePlayer } from './online/rooms'
+import { useGameUrl } from './online/useGameUrl'
+import { useRoom } from './online/useRoom'
 import './App.css'
 
-const START: Team[] = [
-  { id: 'x', name: 'Team X', colour: 'coral', floor: 35 },
-  { id: 'y', name: 'Team Y', colour: 'yellow', floor: 25 },
-  { id: 'a', name: 'Team A', colour: 'blue', floor: 20 },
-  { id: 'b', name: 'Team B', colour: 'green', floor: 10 },
-]
-const EXTRA: Team[] = [
-  { id: 'c', name: 'Team C', colour: 'violet', floor: 5 },
-  { id: 'd', name: 'Team D', colour: 'teal', floor: 0 },
-]
-const WINNING_FLOOR = 50
+/** Every new game starts like this until step 5 adds the setup screen. */
+const NEW_GAME: Pick<Room, 'teams' | 'winningFloor'> = {
+  winningFloor: 50,
+  teams: {
+    t1: { name: 'Team X', colour: 'coral' },
+    t2: { name: 'Team Y', colour: 'yellow' },
+    t3: { name: 'Team A', colour: 'blue' },
+    t4: { name: 'Team B', colour: 'green' },
+  },
+}
 
-/** Step 2 test page. The real game screen replaces this in later steps. */
 export default function App() {
-  const [teams, setTeams] = useState(START)
-  const [turn, setTurn] = useState(2)
-  const active = teams[turn % teams.length]
+  const { code, watching, goTo } = useGameUrl()
+  const organise = async () => goTo(await createRoom(NEW_GAME))
 
-  const move = (floors: number) =>
-    setTeams(
-      teams.map((team) =>
-        team.id === active.id
-          ? {
-              ...team,
-              floor: Math.min(Math.max(team.floor + floors, 0), WINNING_FLOOR),
-            }
-          : team,
-      ),
+  if (!code) return <JoinScreen onOrganise={organise} onEnter={goTo} />
+  return (
+    <RoomScreen
+      key={code}
+      code={code}
+      watching={watching}
+      goTo={goTo}
+      onOrganise={organise}
+    />
+  )
+}
+
+type RoomScreenProps = {
+  code: string
+  watching: boolean
+  goTo: (code: string, watching?: boolean) => void
+  onOrganise: () => Promise<void>
+}
+
+/** Picks the screen for whoever is looking: organiser, player or spectator. */
+function RoomScreen({ code, watching, goTo, onOrganise }: RoomScreenProps) {
+  const state = useRoom(code)
+
+  if (state.status === 'loading') {
+    return <main className="app-message">Finding game {code}…</main>
+  }
+  if (state.status === 'missing') {
+    return (
+      <JoinScreen
+        initialCode={code}
+        error={`There is no game with the code ${code}.`}
+        onOrganise={onOrganise}
+        onEnter={goTo}
+      />
     )
-
-  const reset = (next: Team[]) => {
-    setTeams(next)
-    setTurn(0)
+  }
+  if (state.status === 'error') {
+    return (
+      <main className="app-message">
+        <p>Could not connect to the game. Check your internet and try again.</p>
+        <Button variant="primary" onClick={() => window.location.reload()}>
+          Try again
+        </Button>
+      </main>
+    )
   }
 
-  return (
-    <main className="test-page" style={teamTheme(active.colour)}>
-      <Building
-        teams={teams}
-        winningFloor={WINNING_FLOOR}
-        activeTeamId={active.id}
+  const { room, uid } = state
+  if (uid === room.hostUid) {
+    return (
+      <Lobby
+        code={code}
+        room={room}
+        onRemove={(player) => removePlayer(code, room, player)}
       />
-      <section className="test-page__controls">
-        <h1>Move the lifts</h1>
-        <p>
-          It is <strong>{active.name}</strong>’s turn. These test buttons go away
-          once the game rules are in.
-        </p>
-        <Button variant="primary" onClick={() => move(10)}>
-          Up 10 floors
-        </Button>
-        <Button onClick={() => move(5)}>Up 5 floors</Button>
-        <Button onClick={() => move(-5)}>Down 5 floors</Button>
-        <Button onClick={() => setTurn(turn + 1)}>Next team’s turn</Button>
-        <Button variant="outline" onClick={() => reset([...START, ...EXTRA])}>
-          Try six teams
-        </Button>
-        <Button variant="outline" onClick={() => reset(START)}>
-          Reset
-        </Button>
-      </section>
-    </main>
+    )
+  }
+  if (watching) return <Lobby code={code} room={room} />
+  if (room.players?.[uid]) {
+    return (
+      <WaitingScreen
+        room={room}
+        uid={uid}
+        onLeave={() => removePlayer(code, room, uid)}
+      />
+    )
+  }
+  return (
+    <TeamPicker
+      room={room}
+      onJoin={(teamId, name) => joinTeam(code, teamId, name)}
+      onBack={() => goTo('')}
+    />
   )
 }

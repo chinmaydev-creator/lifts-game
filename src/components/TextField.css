@@ -1,0 +1,37 @@
+.text-field label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--ink-soft);
+  font-size: 16px;
+}
+
+.text-field input {
+  width: 100%;
+  min-height: 56px;
+  padding: 0 18px;
+  border: 1px solid #78828e;
+  border-radius: var(--radius);
+  background: var(--page);
+  color: var(--ink);
+  font: inherit;
+}
+
+.text-field input::placeholder {
+  color: var(--ink-soft);
+  letter-spacing: normal;
+  opacity: 1;
+}
+
+.text-field input[aria-invalid] {
+  border: 2px solid var(--ink);
+}
+
+.text-field__error {
+  margin-top: 6px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.text-field__error:empty {
+  display: none;
+}

@@ -1,0 +1,44 @@
+.team-picker__teams {
+  display: grid;
+  gap: 10px;
+}
+
+.team-picker__team {
+  display: grid;
+  min-height: 72px;
+  padding: 12px 18px;
+  border: 0;
+  border-left: 14px solid var(--team-fill);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.team-picker__team strong {
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.team-picker__team:not(:disabled):hover {
+  background: var(--team-fill);
+  color: var(--ink);
+}
+
+.team-picker__team:disabled {
+  border-left-color: var(--line);
+  cursor: not-allowed;
+}
+
+.team-picker__error {
+  font-weight: 600;
+}
+
+.team-picker__error:empty {
+  display: none;
+}

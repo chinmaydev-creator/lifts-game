@@ -1,0 +1,51 @@
+{
+  "rules": {
+    "rooms": {
+      "$code": {
+        // Anyone signed in who knows the code can look. Nobody can list rooms.
+        ".read": "auth !== null",
+        // A room can be created once. After that, only players and seats change.
+        ".write": "auth !== null && !data.exists() && newData.child('hostUid').val() === auth.uid && !newData.child('players').exists() && !newData.child('seats').exists()",
+        ".validate": "$code.matches(/^[A-HJ-NP-Z2-9]{5}$/) && newData.hasChildren(['hostUid', 'createdAt', 'winningFloor', 'teams'])",
+
+        "hostUid": { ".validate": "newData.isString()" },
+        "createdAt": { ".validate": "newData.val() === now" },
+        "winningFloor": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1000 && newData.val() % 1 === 0" },
+        "teams": {
+          "$team": {
+            ".validate": "$team.matches(/^t[1-6]$/) && newData.hasChildren(['name', 'colour'])",
+            "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20" },
+            "colour": { ".validate": "newData.isString() && newData.val().matches(/^(coral|yellow|blue|green|violet|teal)$/)" },
+            "$other": { ".validate": false }
+          }
+        },
+
+        // players says who is in which seat, and seats says who sits there.
+        // Both must agree, which is what limits a team to two players.
+        "players": {
+          "$uid": {
+            // Players change their own entry. The organiser can only remove one.
+            // Moving or leaving must also empty the old seat.
+            ".write": "auth !== null && data.parent().parent().child('hostUid').exists() && (auth.uid === $uid || (auth.uid === data.parent().parent().child('hostUid').val() && !newData.exists())) && (!data.exists() || (newData.child('teamId').val() === data.child('teamId').val() && newData.child('seat').val() === data.child('seat').val()) || newData.parent().parent().child('seats').child(data.child('teamId').val()).child(data.child('seat').val()).val() !== $uid)",
+            ".validate": "newData.hasChildren(['name', 'teamId', 'seat']) && newData.parent().parent().child('seats').child(newData.child('teamId').val()).child(newData.child('seat').val()).val() === $uid",
+            "name": { ".validate": "newData.isString() && newData.val().length <= 20 && newData.val().matches(/[^ ]/)" },
+            "teamId": { ".validate": "newData.isString() && root.child('rooms').child($code).child('teams').child(newData.val()).exists()" },
+            "seat": { ".validate": "newData.isString() && newData.val().matches(/^s[12]$/)" },
+            "$other": { ".validate": false }
+          }
+        },
+        "seats": {
+          "$team": {
+            "$seat": {
+              // Take an empty seat, or empty one that is yours. The organiser
+              // can empty any seat.
+              ".write": "auth !== null && data.parent().parent().parent().child('hostUid').exists() && ((newData.val() === auth.uid && (!data.exists() || data.val() === auth.uid)) || (!newData.exists() && (data.val() === auth.uid || auth.uid === data.parent().parent().parent().child('hostUid').val()) && !(newData.parent().parent().parent().child('players').child(data.val()).child('teamId').val() === $team && newData.parent().parent().parent().child('players').child(data.val()).child('seat').val() === $seat)))",
+              ".validate": "$seat.matches(/^s[12]$/) && newData.parent().parent().parent().child('players').child(newData.val()).child('teamId').val() === $team && newData.parent().parent().parent().child('players').child(newData.val()).child('seat').val() === $seat"
+            }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
