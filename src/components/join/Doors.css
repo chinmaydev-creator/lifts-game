@@ -1,42 +1,34 @@
+/* Two lift doors, slid open around the first screens. */
 .doors {
   display: grid;
-  grid-template-columns: 206px minmax(0, 460px) 206px;
-  justify-content: center;
+  grid-template-columns: minmax(26px, 1fr) minmax(0, 480px) minmax(26px, 1fr);
   min-height: 100svh;
 }
 
 .doors__door {
-  border: 0 solid var(--ink);
-  background: linear-gradient(
-    #ff9c8f 25%,
-    #ffd45c 25% 50%,
-    #7db2ff 50% 75%,
-    #6fd6a3 75%
-  );
+  border-right: 1px solid #c3cad2;
+  background: linear-gradient(to right, #e4e8ec, #f3f5f7);
 }
 
-.doors__door:first-child {
-  border-right-width: 4px;
-}
-
+/* The right door is the left one mirrored. */
 .doors__door:last-child {
-  border-left-width: 4px;
+  transform: scaleX(-1);
 }
 
 .doors__inside {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 28px;
   justify-content: center;
-  padding: 40px 44px;
+  padding: 40px 48px;
 }
 
 @media (max-width: 900px) {
   .doors {
-    grid-template-columns: 26px minmax(0, 1fr) 26px;
+    grid-template-columns: 18px minmax(0, 1fr) 18px;
   }
 
   .doors__inside {
-    padding: 32px 20px;
+    padding: 32px 22px;
   }
 }
