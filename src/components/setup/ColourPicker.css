@@ -1,0 +1,75 @@
+.colour-picker {
+  position: relative;
+}
+
+.colour-picker button {
+  padding: 0;
+  border: 0;
+  background: var(--team-fill);
+  cursor: pointer;
+}
+
+/* Closed lift doors, with a small arrow to show that it opens. */
+.colour-picker__lift {
+  position: relative;
+  display: block;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+}
+
+.colour-picker__lift::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 calc(50% - 0.5px);
+  width: 1px;
+  background: color-mix(in srgb, var(--team-text) 45%, transparent);
+}
+
+.colour-picker__lift::after {
+  content: '';
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--page)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%230f1419' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4 5 6.5 7.5 4'/%3E%3C/svg%3E")
+    center / 12px no-repeat;
+}
+
+.colour-picker__palette {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 10px);
+  left: 0;
+  display: grid;
+  grid-template-columns: repeat(6, 38px);
+  gap: 10px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--page);
+  box-shadow: 0 0 0 1px var(--line), 0 12px 32px #0f141926;
+}
+
+.colour-picker__palette button {
+  height: 38px;
+  border-radius: 50%;
+  transition: transform 120ms;
+}
+
+.colour-picker__palette button:hover {
+  transform: scale(1.1);
+}
+
+.colour-picker__palette button[aria-pressed='true'] {
+  box-shadow: 0 0 0 3px var(--page), 0 0 0 5px var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .colour-picker__palette button {
+    transition: none;
+  }
+}

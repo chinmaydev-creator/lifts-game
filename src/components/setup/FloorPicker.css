@@ -1,78 +1,67 @@
 .floor-picker {
-  padding: 48px 24px;
+  padding: 26px 20px 24px;
   border-radius: 24px;
   background: var(--panel);
   text-align: center;
 }
 
 .floor-picker label {
-  font: 600 21px/1.2 var(--font-heading);
+  font: 600 19px/1.2 var(--font-heading);
+}
+
+.floor-picker__row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 8px 0;
 }
 
 .floor-picker input {
-  width: 100%;
-  margin: 12px 0;
+  flex: 1;
+  width: 0;
+  min-width: 0;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--team-text);
-  font: 700 170px/1 var(--font-number);
+  color: var(--ink);
+  font: 700 104px/1.05 var(--font-number);
   text-align: center;
 }
 
-.floor-picker__buttons {
-  display: flex;
-  gap: 16px;
-  justify-content: center;
-}
-
-.floor-picker__buttons button {
-  width: 60px;
-  height: 60px;
-  border: 1px solid var(--team-text);
+.floor-picker button {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: 0;
   border-radius: 50%;
-  background: none;
-  color: var(--team-text);
-  font: 400 26px/1 var(--font-body);
+  background: var(--page);
+  color: var(--ink);
+  font: 400 22px/1 var(--font-body);
   cursor: pointer;
 }
 
-.floor-picker__buttons button:hover:not(:disabled) {
-  background: var(--page);
+.floor-picker button:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--page);
 }
 
-.floor-picker__buttons button:disabled {
+.floor-picker button:disabled {
   opacity: 0.35;
   cursor: not-allowed;
 }
 
 .floor-picker p {
-  margin-top: 20px;
   color: var(--ink-soft);
   font-size: 16px;
 }
 
 @media (max-width: 900px) {
   .floor-picker {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    padding: 20px 24px;
-    text-align: left;
+    padding: 16px 20px;
   }
 
   .floor-picker input {
-    grid-column: 1;
-    margin: 0;
-    font-size: 100px;
-    text-align: left;
-  }
-
-  .floor-picker__buttons {
-    flex-direction: column;
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    gap: 12px;
+    font-size: 80px;
   }
 
   .floor-picker p {

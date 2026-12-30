@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   countByCategory,
   loadQuestions,
@@ -14,6 +14,7 @@ import { CategoryPicker } from './CategoryPicker'
 import { FloorPicker } from './FloorPicker'
 import { QuestionEditor } from './QuestionEditor'
 import { TeamRow, type TeamDraft } from './TeamRow'
+import { useTriviaQueue } from './useTriviaQueue'
 import './SetupScreen.css'
 
 type SetupScreenProps = {
@@ -33,10 +34,19 @@ export function SetupScreen({ onCreate, onBack }: SetupScreenProps) {
   const [error, setError] = useState('')
   const [creating, setCreating] = useState(false)
 
+  // Downloads finish later, so they need the list as it is by then.
+  const latest = useRef(questions)
   const changeQuestions = (next: Question[]) => {
+    latest.current = next
     setQuestions(next)
     saveQuestions(next)
   }
+
+  const trivia = useTriviaQueue(
+    () => latest.current,
+    (more) => changeQuestions([...latest.current, ...more]),
+  )
+  const adding = trivia.waiting.length > 0
 
   if (editing) {
     return (
@@ -62,6 +72,18 @@ export function SetupScreen({ onCreate, onBack }: SetupScreenProps) {
         colour: unusedColours[0],
       },
     ])
+
+  const change = (key: number, part: Partial<TeamDraft>) =>
+    setTeams(teams.map((team) => (team.key === key ? { ...team, ...part } : team)))
+
+  /** Taking another team's colour gives that team this one's. */
+  const recolour = ({ key, colour: old }: TeamDraft, colour: TeamColour) =>
+    setTeams(
+      teams.map((team) => {
+        if (team.key === key) return { ...team, colour }
+        return team.colour === colour ? { ...team, colour: old } : team
+      }),
+    )
 
   const create = async () => {
     const names = teams.map((team) => team.name.trim())
@@ -105,10 +127,8 @@ export function SetupScreen({ onCreate, onBack }: SetupScreenProps) {
                 key={team.key}
                 team={team}
                 number={i + 1}
-                otherColours={unusedColours}
-                onChange={(next) =>
-                  setTeams(teams.map((old) => (old.key === team.key ? next : old)))
-                }
+                onRename={(name) => change(team.key, { name })}
+                onRecolour={(colour) => recolour(team, colour)}
                 onRemove={
                   teams.length > 1
                     ? () => setTeams(teams.filter((old) => old.key !== team.key))
@@ -118,7 +138,9 @@ export function SetupScreen({ onCreate, onBack }: SetupScreenProps) {
             ))}
           </ul>
           {teams.length < RULES.maxTeams && (
-            <Button onClick={addTeam}>Add team</Button>
+            <button type="button" className="setup-screen__add" onClick={addTeam}>
+              Add team
+            </button>
           )}
           <p className="setup-screen__hint">
             Players join on their phones, up to {RULES.maxPlayersPerTeam} in a team.
@@ -131,6 +153,7 @@ export function SetupScreen({ onCreate, onBack }: SetupScreenProps) {
             categories={countByCategory(questions)}
             leftOut={leftOut}
             onChange={setLeftOut}
+            trivia={trivia}
           />
           <Button onClick={() => setEditing(true)}>Add or edit questions</Button>
         </section>
@@ -138,8 +161,8 @@ export function SetupScreen({ onCreate, onBack }: SetupScreenProps) {
 
       <div className="setup-screen__actions">
         <p role="alert">{error}</p>
-        <Button variant="primary" onClick={create} disabled={creating}>
-          {creating ? 'Creating your game…' : 'Create game'}
+        <Button variant="primary" onClick={create} disabled={creating || adding}>
+          {creating ? 'Creating your game…' : adding ? 'Adding questions…' : 'Create game'}
         </Button>
         <Button onClick={onBack}>Back</Button>
       </div>

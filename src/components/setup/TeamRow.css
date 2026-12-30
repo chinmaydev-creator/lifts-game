@@ -1,59 +1,52 @@
 .team-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 130px auto;
-  gap: 10px;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 10px 10px 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
 }
 
-.team-row input,
-.team-row select {
-  min-width: 0;
-  min-height: 52px;
-  padding: 0 16px;
-  border: 1px solid #78828e;
-  border-radius: var(--radius);
-  background: var(--page);
-  color: var(--ink);
-  font: inherit;
+.team-row:focus-within {
+  border-color: var(--team-text);
 }
 
 .team-row input {
-  background: var(--team-fill);
-  font-weight: 600;
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  outline: none; /* the whole row is outlined instead */
+  background: none;
+  color: var(--ink);
+  font: 600 20px/1.2 var(--font-body);
+}
+
+.team-row:has(input:focus-visible) {
+  box-shadow: 0 0 0 2px var(--team-text);
 }
 
 .team-row input::placeholder {
-  color: var(--ink);
+  color: var(--ink-soft);
   font-weight: 400;
   opacity: 1;
 }
 
-.team-row button {
-  padding: 0 8px;
+.team-row__remove {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: 0;
+  border-radius: 50%;
   background: none;
   color: var(--ink-soft);
-  font: inherit;
-  font-size: 16px;
-  text-decoration: underline;
+  font: 400 26px/1 var(--font-body);
   cursor: pointer;
 }
 
-.team-row button:hover:not(:disabled) {
+.team-row__remove:hover {
+  background: var(--panel);
   color: var(--ink);
-}
-
-.team-row button:disabled {
-  visibility: hidden;
-}
-
-@media (max-width: 480px) {
-  .team-row {
-    grid-template-columns: minmax(0, 1fr) 104px auto;
-    gap: 6px;
-  }
-
-  .team-row input,
-  .team-row select {
-    padding: 0 10px;
-  }
 }

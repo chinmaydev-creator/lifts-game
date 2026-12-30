@@ -4,7 +4,7 @@
     'title floor' auto
     'choices floor' auto
     'choices actions' 1fr / minmax(0, 1fr) 300px;
-  gap: 20px 48px;
+  gap: 24px 64px;
   max-width: 1120px;
   min-height: 100svh;
   margin: 0 auto;
@@ -28,16 +28,37 @@
 .setup-screen__choices {
   display: grid;
   grid-area: choices;
-  gap: 32px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
   align-content: start;
 }
 
 .setup-screen__teams {
   display: grid;
-  gap: 12px;
-  margin: 0 0 12px;
+  gap: 10px;
+  margin: 0 0 10px;
   padding: 0;
   list-style: none;
+}
+
+.setup-screen__add {
+  width: 100%;
+  min-height: 56px;
+  border: 1.5px dashed #a9b3be;
+  border-radius: 16px;
+  background: none;
+  color: var(--ink);
+  font: 600 18px/1.2 var(--font-body);
+  cursor: pointer;
+}
+
+.setup-screen__add::before {
+  content: '+ ' / '';
+}
+
+.setup-screen__add:hover {
+  border-color: var(--ink);
+  background: var(--panel);
 }
 
 .setup-screen__hint {
@@ -69,5 +90,22 @@
 
   .setup-screen h1 {
     font-size: 36px;
+  }
+
+  /* Always in reach, however many categories there are. */
+  .setup-screen__actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    grid-template-columns: 1fr auto;
+    align-self: end;
+    margin: 0 -20px -28px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--line);
+    background: var(--page);
+  }
+
+  .setup-screen__actions p {
+    grid-column: 1 / -1;
   }
 }

@@ -1,30 +1,101 @@
 .category-picker {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 12px;
+  margin-bottom: 18px;
 }
 
-.category-picker label {
+.category-picker h3 {
+  margin: 24px 0 10px;
+  font: 600 17px/1.3 var(--font-body);
+  letter-spacing: 0;
+}
+
+.category-picker__chips {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+.category-picker__chip {
+  position: relative;
+  display: inline-flex;
+  gap: 7px;
   align-items: center;
-  min-height: 48px;
+  min-height: 44px;
   padding: 0 16px;
-  border-radius: var(--radius);
-  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--page);
+  color: var(--ink);
+  font: 500 17px/1.2 var(--font-body);
   overflow-wrap: anywhere;
   cursor: pointer;
 }
 
-.category-picker input {
-  flex: none;
-  width: 19px;
-  height: 19px;
-  margin: 0;
-  accent-color: var(--team-text);
+.category-picker__chip span {
+  color: var(--ink-soft);
+  font-weight: 400;
 }
 
-.category-picker span {
+/* The checkbox covers the chip, invisibly. The chip itself shows its state. */
+.category-picker__chip input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.category-picker__chip:has(input:checked) {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--page);
+}
+
+.category-picker__chip:has(input:checked) span {
+  color: #b9c1ca;
+}
+
+.category-picker__chip:has(input:focus-visible) {
+  outline: 3px solid var(--team-text);
+  outline-offset: 2px;
+}
+
+.category-picker__chip--add::before {
+  content: '+' / '';
+  color: var(--team-text);
+  font-size: 20px;
+}
+
+.category-picker__chip:hover {
+  border-color: var(--ink);
+}
+
+.category-picker__chip--add:disabled {
+  border-color: var(--line);
+  background: var(--panel);
+  cursor: progress;
+}
+
+.category-picker__chip--add:disabled::before {
+  content: none;
+}
+
+.category-picker__status {
+  margin-top: 12px;
+  font-weight: 600;
+}
+
+.category-picker__status:empty {
+  display: none;
+}
+
+.category-picker__credit,
+.category-picker__credit a {
   color: var(--ink-soft);
+  font-size: 15px;
+}
+
+.category-picker__credit {
+  margin-top: 12px;
 }
