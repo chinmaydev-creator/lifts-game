@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { teamTheme } from '../../theme/teamColours'
 import { Lift } from '../building/Lift'
 import { useLiftRide } from '../building/useLiftRide'
 import './HomeLift.css'
@@ -26,11 +25,7 @@ export function HomeLift({ side, stops }: HomeLiftProps) {
   }, [riding, stop, stops.length])
 
   return (
-    <div
-      className={`home-lift home-lift--${side}`}
-      style={teamTheme('blue')}
-      aria-hidden="true"
-    >
+    <div className={`home-lift home-lift--${side}`} aria-hidden="true">
       <div className="home-lift__car" ref={car}>
         <Lift floor={shownFloor} doorsOpen={!riding} />
       </div>

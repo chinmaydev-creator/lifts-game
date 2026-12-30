@@ -10,16 +10,15 @@
 }
 
 .join-screen__roles {
-  border-bottom: 1px solid var(--line);
+  display: grid;
+  gap: 10px;
 }
 
 .join-screen__roles button {
-  position: relative;
-  width: 100%;
-  padding: 16px 40px 16px 0;
-  border: 0;
-  border-top: 1px solid var(--line);
-  background: none;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--page);
   color: var(--ink-soft);
   font: inherit;
   font-size: 17px;
@@ -27,29 +26,12 @@
   cursor: pointer;
 }
 
+.join-screen__roles button:hover {
+  border-color: var(--ink);
+}
+
 .join-screen__roles strong {
   display: block;
   color: var(--ink);
   font: 600 22px/1.3 var(--font-heading);
-}
-
-.join-screen__roles button::after {
-  content: '→' / ''; /* the arrow isn't read aloud */
-  position: absolute;
-  top: 50%;
-  right: 4px;
-  color: var(--ink);
-  font-size: 22px;
-  transform: translateY(-50%);
-  transition: right 150ms;
-}
-
-.join-screen__roles button:hover::after {
-  right: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .join-screen__roles button::after {
-    transition: none;
-  }
 }
