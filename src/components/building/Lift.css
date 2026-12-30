@@ -1,0 +1,70 @@
+.lift {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  overflow: hidden;
+  background: var(--team-fill);
+  transition: box-shadow 300ms;
+}
+
+.lift--open {
+  box-shadow: 0 0 36px color-mix(in srgb, var(--team-fill) 75%, transparent);
+}
+
+.lift__door {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background: var(--team-fill);
+  transition: transform 400ms ease-in-out, background-color 400ms;
+}
+
+.lift__door--left {
+  left: 0;
+  border-right: 1px solid var(--page);
+}
+
+.lift__door--right {
+  right: 0;
+  border-left: 1px solid var(--page);
+}
+
+/* Open doors slide back until only a dark edge shows on each side. */
+.lift--open .lift__door {
+  background: var(--ink);
+  border-color: transparent;
+}
+
+.lift--open .lift__door--left {
+  transform: translateX(-70%);
+}
+
+.lift--open .lift__door--right {
+  transform: translateX(70%);
+}
+
+.lift__floor {
+  position: relative;
+  min-width: 1.6em;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--page);
+  color: var(--ink);
+  font: 700 var(--lift-number) / 1 var(--font-number);
+  text-align: center;
+  transition: background-color 400ms;
+}
+
+.lift--open .lift__floor {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lift,
+  .lift__door,
+  .lift__floor {
+    transition: none;
+  }
+}

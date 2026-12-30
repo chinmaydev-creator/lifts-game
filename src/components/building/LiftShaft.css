@@ -1,0 +1,72 @@
+.lift-shaft {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+
+.lift-shaft__column {
+  position: relative;
+  height: var(--shaft-height);
+  /* Clips the cable at the top but lets the lift's glow show at the sides. */
+  clip-path: inset(0 -40px);
+  background: #e9edf1;
+}
+
+/* A line runs through the middle of a lift standing on that floor. */
+.lift-shaft__line {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(
+    (var(--shaft-height) - var(--lift-height)) * var(--progress) +
+      var(--lift-height) / 2
+  );
+  height: 1px;
+  background: #d3dae1;
+}
+
+.lift-shaft__car {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: var(--lift-height);
+  transform: translateY(
+    calc((var(--shaft-height) - var(--lift-height)) * var(--progress) * -1)
+  );
+  transition: transform 1000ms cubic-bezier(0.45, 0, 0.2, 1);
+}
+
+/* The cable. It moves with the lift, and the shaft edge hides the rest. */
+.lift-shaft__car::before {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  width: 1px;
+  height: var(--shaft-height);
+  background: #8f9aa6;
+}
+
+.lift-shaft__name {
+  /* Up to two lines, so names stay readable when six shafts share the space. */
+  display: -webkit-box;
+  margin-top: 12px;
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: 17px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.lift-shaft--active .lift-shaft__name {
+  color: var(--team-text);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lift-shaft__car {
+    transition: none;
+  }
+}

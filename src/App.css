@@ -1,19 +1,28 @@
-.preview {
+.test-page {
   display: grid;
-  gap: 40px;
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 40px 20px;
+  grid-template-columns: 440px minmax(0, 1fr);
+  min-height: 100vh;
 }
 
-.preview section {
+.test-page__controls {
   display: grid;
-  gap: 16px;
+  align-content: start;
+  gap: 12px;
+  max-width: 560px;
+  padding: 34px 40px;
 }
 
-.preview__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 20px;
+.test-page__controls p {
+  margin-bottom: 12px;
+}
+
+@media (max-width: 720px) {
+  .test-page {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+
+  .test-page__controls {
+    padding: 20px;
+  }
 }

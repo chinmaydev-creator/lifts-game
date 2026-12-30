@@ -1,71 +1,70 @@
 import { useState } from 'react'
 import { Button } from './components/Button'
-import { PointsLabel } from './components/PointsLabel'
-import { TeamChip } from './components/TeamChip'
-import { TEAM_COLOURS, teamTheme, type TeamColour } from './theme/teamColours'
+import { Building } from './components/building/Building'
+import type { Team } from './game/types'
+import { teamTheme } from './theme/teamColours'
 import './App.css'
 
-const colours = Object.keys(TEAM_COLOURS) as TeamColour[]
+const START: Team[] = [
+  { id: 'x', name: 'Team X', colour: 'coral', floor: 35 },
+  { id: 'y', name: 'Team Y', colour: 'yellow', floor: 25 },
+  { id: 'a', name: 'Team A', colour: 'blue', floor: 20 },
+  { id: 'b', name: 'Team B', colour: 'green', floor: 10 },
+]
+const EXTRA: Team[] = [
+  { id: 'c', name: 'Team C', colour: 'violet', floor: 5 },
+  { id: 'd', name: 'Team D', colour: 'teal', floor: 0 },
+]
+const WINNING_FLOOR = 50
 
-/** Step 1 preview page. The real screens replace this in later steps. */
+/** Step 2 test page. The real game screen replaces this in later steps. */
 export default function App() {
-  const [active, setActive] = useState<TeamColour>('blue')
+  const [teams, setTeams] = useState(START)
+  const [turn, setTurn] = useState(2)
+  const active = teams[turn % teams.length]
+
+  const move = (floors: number) =>
+    setTeams(
+      teams.map((team) =>
+        team.id === active.id
+          ? {
+              ...team,
+              floor: Math.min(Math.max(team.floor + floors, 0), WINNING_FLOOR),
+            }
+          : team,
+      ),
+    )
+
+  const reset = (next: Team[]) => {
+    setTeams(next)
+    setTurn(0)
+  }
 
   return (
-    <main className="preview" style={teamTheme(active)}>
-      <h1>Lifts building blocks</h1>
-
-      <section>
-        <h2>Active team colour</h2>
-        <p>Pick a colour. Everything below follows it.</p>
-        <div className="preview__row">
-          {colours.map((colour) => (
-            <Button
-              key={colour}
-              aria-pressed={colour === active}
-              variant={colour === active ? 'primary' : 'secondary'}
-              onClick={() => setActive(colour)}
-            >
-              {colour}
-            </Button>
-          ))}
-        </div>
-      </section>
-
-      <section>
-        <h2>Button</h2>
-        <div className="preview__row">
-          <Button variant="primary">Reveal options for 5 points</Button>
-          <Button>Keep going for 10 points</Button>
-          <Button variant="outline">End game</Button>
-          <Button variant="primary" disabled>
-            Disabled
-          </Button>
-        </div>
-      </section>
-
-      <section>
-        <h2>TeamChip</h2>
-        <div className="preview__row">
-          {colours.map((colour, i) => (
-            <TeamChip
-              key={colour}
-              name={`Team ${i + 1}`}
-              colour={colour}
-              floor={35 - i * 5}
-              active={colour === active}
-            />
-          ))}
-        </div>
-        <div className="preview__row">
-          <TeamChip name="Without a floor" colour={active} />
-        </div>
-      </section>
-
-      <section>
-        <h2>PointsLabel</h2>
-        <PointsLabel points={10} bonus={{ points: 5, secondsLeft: 4 }} />
-        <PointsLabel points={5} />
+    <main className="test-page" style={teamTheme(active.colour)}>
+      <Building
+        teams={teams}
+        winningFloor={WINNING_FLOOR}
+        activeTeamId={active.id}
+      />
+      <section className="test-page__controls">
+        <h1>Move the lifts</h1>
+        <p>
+          It is <strong>{active.name}</strong>’s turn. These test buttons go away
+          once the game rules are in.
+        </p>
+        <Button variant="primary" onClick={() => move(10)}>
+          Up 10 floors
+        </Button>
+        <Button onClick={() => move(5)}>Up 5 floors</Button>
+        <Button onClick={() => move(-5)}>Down 5 floors</Button>
+        <Button onClick={() => setTurn(turn + 1)}>Next team’s turn</Button>
+        <Button variant="outline" onClick={() => reset([...START, ...EXTRA])}>
+          Try six teams
+        </Button>
+        <Button variant="outline" onClick={() => reset(START)}>
+          Reset
+        </Button>
       </section>
     </main>
   )
