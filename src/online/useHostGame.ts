@@ -31,8 +31,8 @@ function toGameAction(teamId: string, { type, value }: PlayerAction): HostAction
       return { type, teamId, category: value }
     case 'submitAnswer':
       return { type, teamId, answer: value }
-    case 'decideReveal':
-      return { type, teamId, reveal: value === 'yes' }
+    case 'activateOptions':
+      return { type, teamId }
     case 'chooseOption':
       return { type, teamId, option: value }
   }

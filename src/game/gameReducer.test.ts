@@ -44,8 +44,8 @@ class TestGame {
   mark(correct: boolean) {
     return this.do({ type: 'markAnswer', correct, now: this.now })
   }
-  reveal(reveal: boolean, teamId = 'x') {
-    return this.do({ type: 'decideReveal', teamId, reveal, now: this.now })
+  activate(teamId = 'x') {
+    return this.do({ type: 'activateOptions', teamId, now: this.now })
   }
   option(option: string, teamId = 'x') {
     return this.do({ type: 'chooseOption', teamId, option, now: this.now })
@@ -53,7 +53,7 @@ class TestGame {
   next() {
     return this.do({ type: 'nextTurn', now: this.now })
   }
-  toReveal() {
+  toKeepGoing() {
     return this.category().wait(30).timeUp()
   }
 
@@ -131,46 +131,67 @@ describe('answers said out loud', () => {
     expect(new TestGame().category().wait(5).mark(true).floor()).toBe(35)
     expect(new TestGame().category().wait(20).mark(true).floor()).toBe(30)
     expect(new TestGame().category().mark(false).floor()).toBe(15)
-    expect(new TestGame().toReveal().reveal(false).mark(true).floor()).toBe(30)
-    expect(new TestGame().toReveal().reveal(true).mark(true).floor()).toBe(25)
+    expect(new TestGame().toKeepGoing().mark(true).floor()).toBe(30)
+    expect(new TestGame().category().wait(10).activate().mark(true).floor()).toBe(25)
   })
 
   it('cannot be marked when no answer is expected', () => {
     expect(new TestGame().mark(true).phase).toBe('category')
-    expect(new TestGame().toReveal().mark(true).phase).toBe('reveal')
     expect(new TestGame().category().mark(true).mark(true).floor()).toBe(35)
   })
 })
 
-describe('revealing the options', () => {
-  it('offers the options after 30 seconds', () => {
-    expect(new TestGame().toReveal().phase).toBe('reveal')
+describe('activating the options', () => {
+  it('unlocks them 10 seconds into the question', () => {
+    expect(new TestGame().category().wait(9.9).activate().phase).toBe('question')
+    expect(new TestGame().category().wait(10).activate().phase).toBe('options')
   })
 
-  it('gives 5 floors for the right option', () => {
-    const t = new TestGame().toReveal().reveal(true)
-    expect(t.phase).toBe('options')
+  it('does not count time spent paused', () => {
+    const t = new TestGame().category().wait(5)
+    t.do({ type: 'pause', now: t.now }).wait(60).do({ type: 'resume', now: t.now })
+    expect(t.wait(4).activate().phase).toBe('question')
+    expect(t.wait(1).activate().phase).toBe('options')
+  })
+
+  it('only listens to the team whose turn it is', () => {
+    expect(new TestGame().category().wait(15).activate('y').phase).toBe('question')
+  })
+
+  it('does nothing outside a question', () => {
+    expect(new TestGame().wait(12).activate().phase).toBe('category')
+    expect(new TestGame().category().wait(12).type().activate().phase).toBe('marking')
+  })
+
+  it('gives 30 seconds and 5 floors for the right option', () => {
+    const t = new TestGame().category().wait(12).activate()
     expect(t.wait(29).option('Mars').floor()).toBe(25)
   })
 
   it('takes 5 floors for the wrong option', () => {
-    expect(new TestGame().toReveal().reveal(true).option('Venus').floor()).toBe(15)
+    expect(new TestGame().category().wait(12).activate().option('Venus').floor()).toBe(15)
   })
 
   it('gives 30 more seconds and full points to a team that keeps going', () => {
-    const t = new TestGame().toReveal().reveal(false)
+    const t = new TestGame().toKeepGoing()
     expect(t.phase).toBe('keepGoing')
     expect(t.wait(5).type().mark(true).floor()).toBe(30)
   })
 
-  it('keeps going when the team does not decide within 5 seconds', () => {
-    expect(new TestGame().toReveal().wait(5).timeUp().phase).toBe('keepGoing')
+  it('can still be done after the first 30 seconds', () => {
+    expect(new TestGame().toKeepGoing().activate().phase).toBe('options')
+    expect(new TestGame().toKeepGoing().wait(29).activate().phase).toBe('options')
   })
 
-  it.each([true, false])('takes 5 floors on running out of time (options: %s)', (options) => {
-    const t = new TestGame().toReveal().reveal(options).wait(30).timeUp()
-    expect(t.game.turn.outcome).toBe('timeout')
-    expect(t.floor()).toBe(15)
+  it('takes 5 floors on running out of time, with or without options', () => {
+    for (const t of [
+      new TestGame().toKeepGoing(),
+      new TestGame().category().wait(12).activate(),
+    ]) {
+      t.wait(30).timeUp()
+      expect(t.game.turn.outcome).toBe('timeout')
+      expect(t.floor()).toBe(15)
+    }
   })
 })
 

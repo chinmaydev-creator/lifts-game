@@ -21,10 +21,10 @@ it('hides the options and answer until they should be shown', () => {
   for (const option of options) expect(sent()).not.toContain(option)
 
   game = gameReducer(game, { type: 'timeUp', now: 30_000, random: 0 })
-  expect(game.turn.phase).toBe('reveal')
+  expect(game.turn.phase).toBe('keepGoing')
   for (const option of options) expect(sent()).not.toContain(option)
 
-  game = gameReducer(game, { type: 'decideReveal', teamId: 't1', reveal: true, now: 30_000 })
+  game = gameReducer(game, { type: 'activateOptions', teamId: 't1', now: 30_000 })
   expect(toPublicGame(game).turn.question).toEqual({
     category: 'Science',
     text: secret('science-1').text,

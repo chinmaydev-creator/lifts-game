@@ -10,7 +10,7 @@ export type PublicGame = Omit<Game, 'questions' | 'usedQuestionIds' | 'turn'> & 
 export type PublicQuestion = {
   category: string
   text: string
-  /** Missing until the team reveals them. */
+  /** Missing until the team activates them. */
   options?: string[]
   /** Missing until the turn is over. */
   answer?: string

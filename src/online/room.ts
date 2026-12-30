@@ -24,8 +24,8 @@ export type RoomPlayer = { name: string; teamId: string; seat: Seat }
 
 /** A tap or answer from a phone. The organiser's browser decides if it counts. */
 export type PlayerAction = {
-  type: 'chooseCategory' | 'submitAnswer' | 'decideReveal' | 'chooseOption'
-  /** The category, answer or option. For decideReveal, 'yes' or 'no'. */
+  type: 'chooseCategory' | 'submitAnswer' | 'activateOptions' | 'chooseOption'
+  /** The category, answer or option. For activateOptions, 'yes'. */
   value: string
   /** Which turn it was meant for, in case it arrives late. */
   turn: number

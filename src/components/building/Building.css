@@ -55,7 +55,7 @@
 
 @media (max-width: 720px) {
   .building {
-    --shaft-height: 210px;
+    --shaft-height: 160px;
     --lift-height: 38px;
     --lift-number: 22px;
 
@@ -75,5 +75,20 @@
   .lift-shaft__name {
     margin-top: 8px;
     font-size: 16px;
+  }
+}
+
+/* Short phones, so the answer and options below stay in reach. */
+@media (max-width: 720px) and (max-height: 700px) {
+  .building {
+    --shaft-height: 122px;
+    --lift-height: 32px;
+    --lift-number: 18px;
+
+    padding-block: 12px 10px;
+  }
+
+  .building__mark {
+    font-size: 12px;
   }
 }

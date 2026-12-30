@@ -91,6 +91,12 @@
     align-content: end;
   }
 
+  /* Submit sits beside the answer, to leave room for the options below. */
+  .turn-panel__answer {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+
   .turn-panel__choices--pairs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

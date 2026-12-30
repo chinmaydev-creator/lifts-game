@@ -7,10 +7,10 @@ import { sendAction } from '../../online/rooms'
 import { useConnected } from '../../online/useConnected'
 import { secondsUntil, useGameTime } from '../../online/useServerTime'
 import { PointsLabel } from '../PointsLabel'
+import { ActivateOptions } from './ActivateOptions'
 import { CategoryStage } from './CategoryStage'
 import { OptionsStage } from './OptionsStage'
 import { QuestionStage } from './QuestionStage'
-import { RevealStage } from './RevealStage'
 import { TurnHeader } from './TurnHeader'
 import './TurnPanel.css'
 
@@ -40,7 +40,7 @@ export function TurnPanel({ code, room, game, uid }: TurnPanelProps) {
   const connected = useConnected()
   const hostAway = connected && !isOnline(room, room.hostUid)
 
-  // Kept here so a half-typed answer survives the offer to reveal options.
+  // Kept here so a half-typed answer survives the end of the first 30 seconds.
   const [draft, setDraft] = useState('')
   const [sentIn, setSentIn] = useState('')
   const [error, setError] = useState('')
@@ -99,9 +99,11 @@ export function TurnPanel({ code, room, game, uid }: TurnPanelProps) {
               <CategoryStage {...stage} categories={game.categories} />
             )}
             {(phase === 'question' || phase === 'keepGoing') && (
-              <QuestionStage {...stage} draft={draft} onDraft={setDraft} />
+              <>
+                <QuestionStage {...stage} draft={draft} onDraft={setDraft} />
+                <ActivateOptions {...stage} game={game} />
+              </>
             )}
-            {phase === 'reveal' && <RevealStage {...stage} />}
             {phase === 'options' && question?.options && (
               <OptionsStage {...stage} options={question.options} />
             )}
@@ -157,7 +159,6 @@ function Watching({ room, game, myTeamId }: WatchingProps) {
   const doing = {
     category: `${name} is picking a category.`,
     question: `${name} is answering.`,
-    reveal: `${name} is deciding whether to see the options.`,
     keepGoing: `${name} is still answering, without the options.`,
     options: `${name} is choosing from the options.`,
     marking: '',

@@ -11,7 +11,7 @@ type QuestionStageProps = StageProps & {
 export function QuestionStage({ draft, onDraft, disabled, onSend }: QuestionStageProps) {
   return (
     <form
-      className="turn-panel__choices"
+      className="turn-panel__choices turn-panel__answer"
       onSubmit={(event) => {
         event.preventDefault()
         const answer = draft.trim()

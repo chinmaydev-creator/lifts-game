@@ -10,7 +10,7 @@ export type GameAction =
   // Sent by the team whose turn it is
   | { type: 'chooseCategory'; teamId: string; category: string; now: number; random: number }
   | { type: 'submitAnswer'; teamId: string; answer: string; now: number }
-  | { type: 'decideReveal'; teamId: string; reveal: boolean; now: number }
+  | { type: 'activateOptions'; teamId: string; now: number }
   | { type: 'chooseOption'; teamId: string; option: string; now: number }
   // Sent by the organiser
   | { type: 'markAnswer'; correct: boolean; now: number }
@@ -103,12 +103,11 @@ export function gameReducer(game: Game, action: GameAction): Game {
       }
     }
 
-    case 'decideReveal':
-      if (turn.phase !== 'reveal') return game
-      return {
-        ...game,
-        turn: enterPhase(turn, action.reveal ? 'options' : 'keepGoing', action.now),
-      }
+    case 'activateOptions': {
+      const unlocksAt = optionsUnlockAt(turn)
+      if (unlocksAt === null || action.now < unlocksAt) return game
+      return { ...game, turn: enterPhase(turn, 'options', action.now) }
+    }
 
     case 'chooseOption': {
       if (turn.phase !== 'options' || !turn.question) return game
@@ -156,8 +155,6 @@ function handleTimeUp(game: Game, now: number, random: number): Game {
     case 'category':
       return askQuestion(game, pick(game.categories, random), now, random)
     case 'question':
-      return { ...game, turn: enterPhase(game.turn, 'reveal', now) }
-    case 'reveal':
       return { ...game, turn: enterPhase(game.turn, 'keepGoing', now) }
     case 'keepGoing':
     case 'options':
@@ -171,7 +168,6 @@ function handleTimeUp(game: Game, now: number, random: number): Game {
 const PHASE_SECONDS: Partial<Record<Phase, number>> = {
   category: RULES.seconds.category,
   question: RULES.seconds.question,
-  reveal: RULES.seconds.reveal,
   keepGoing: RULES.seconds.extra,
   options: RULES.seconds.extra,
 }
@@ -245,6 +241,15 @@ function resume(game: Game, now: number): Game {
       deadline: turn.deadline === null ? null : turn.deadline + pausedFor,
     },
   }
+}
+
+/** When the team may activate the options, or null if it can't this phase. */
+export function optionsUnlockAt({
+  phase,
+  phaseStartedAt,
+}: Pick<Turn, 'phase' | 'phaseStartedAt'>): number | null {
+  if (phase === 'question') return phaseStartedAt + RULES.seconds.unlockOptions * 1000
+  return phase === 'keepGoing' ? phaseStartedAt : null
 }
 
 /** What a correct answer is worth right now. 0 when no answer is expected. */

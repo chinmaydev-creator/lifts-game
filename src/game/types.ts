@@ -20,8 +20,7 @@ export type Question = {
 export type Phase =
   | 'category' // choosing a category
   | 'question' // answering without options
-  | 'reveal' // deciding whether to see the options
-  | 'keepGoing' // said no to options: more time, full points
+  | 'keepGoing' // still without options: more time, full points
   | 'options' // choosing one of the options
   | 'marking' // the organiser is checking a typed answer
   | 'result' // the turn is over

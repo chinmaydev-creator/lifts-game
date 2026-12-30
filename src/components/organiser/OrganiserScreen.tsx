@@ -150,8 +150,6 @@ function describe({ turn }: Game, teamName: string): string {
       return `${teamName} is choosing a category.`
     case 'question':
       return `${turn.question?.category}. Waiting for their answer.`
-    case 'reveal':
-      return 'They can choose to see the options.'
     case 'keepGoing':
       return 'They’re answering without the options.'
     case 'options':

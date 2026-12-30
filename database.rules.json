@@ -57,7 +57,7 @@
           "$uid": {
             ".write": "auth !== null && auth.uid === $uid && newData.exists() && data.parent().parent().child('players').child($uid).exists()",
             ".validate": "newData.hasChildren(['type', 'value', 'turn', 'sentAt'])",
-            "type": { ".validate": "newData.isString() && newData.val().matches(/^(chooseCategory|submitAnswer|decideReveal|chooseOption)$/)" },
+            "type": { ".validate": "newData.isString() && newData.val().matches(/^(chooseCategory|submitAnswer|activateOptions|chooseOption)$/)" },
             "value": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 100" },
             "turn": { ".validate": "newData.isNumber()" },
             "sentAt": { ".validate": "newData.val() === now" },
