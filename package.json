@@ -11,7 +11,8 @@
     "test": "vitest run --dir src",
     "emulators": "firebase emulators:start --only auth,database --project demo-lifts",
     "test:rules": "firebase emulators:exec --only database --project demo-lifts \"vitest run --dir tests\"",
-    "build:live": "tsc -b && vite build --mode live"
+    "build:live": "tsc -b && vite build --mode live",
+    "publish:live": "npm run lint && npm test && npm run build:live && firebase deploy --only hosting,database"
   },
   "dependencies": {
     "firebase": "^13.5.1",

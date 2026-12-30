@@ -9,7 +9,7 @@ export default defineConfig(({ mode }) => {
   }
   return {
     plugins: [react()],
-    // Relative links, because GitHub Pages serves the game from a folder.
+    // Relative links, so the game also works from inside a folder.
     base: './',
     build: {
       rolldownOptions: {

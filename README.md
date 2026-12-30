@@ -21,7 +21,8 @@ its CSS per pair of files.
 
 ## Publishing
 
-Every push to `main` checks the game and publishes it to GitHub Pages. The
-published game uses the Firebase settings in `.env.live`. After changing
-`database.rules.json`, paste it into the Firebase console too, under Realtime
-Database > Rules.
+The game is hosted on Firebase Hosting, using the settings in `.env.live`.
+
+1. `npx firebase login`, once on each computer
+2. `npm run publish:live`, which checks the game, then publishes it together
+   with the database rules
