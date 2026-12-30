@@ -1,0 +1,37 @@
+.team-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+}
+
+.team-chip--active {
+  color: var(--team-text);
+  font-weight: 600;
+}
+
+.team-chip__swatch {
+  flex: none;
+  width: 16px;
+  height: 20px;
+  border-radius: 4px;
+  background: var(--team-fill);
+}
+
+.team-chip__floor {
+  flex: none;
+  min-width: 42px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--team-fill);
+  color: var(--ink);
+  font: 700 28px/1 var(--font-number);
+  text-align: center;
+}
+
+/* Long team names are cut with "…" instead of breaking the layout. */
+.team-chip__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

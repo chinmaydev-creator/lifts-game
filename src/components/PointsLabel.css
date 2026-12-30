@@ -1,0 +1,27 @@
+.points-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+
+.points-label__points {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.points-label__number {
+  font: 700 34px/1 var(--font-number);
+}
+
+.points-label__bonus {
+  padding: 6px 14px;
+  border: 1.5px solid var(--team-text);
+  border-radius: 99px;
+  color: var(--team-text);
+  font-size: 17px;
+  font-weight: 600;
+  white-space: nowrap;
+}

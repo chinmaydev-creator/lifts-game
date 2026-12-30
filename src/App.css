@@ -1,0 +1,19 @@
+.preview {
+  display: grid;
+  gap: 40px;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 40px 20px;
+}
+
+.preview section {
+  display: grid;
+  gap: 16px;
+}
+
+.preview__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}

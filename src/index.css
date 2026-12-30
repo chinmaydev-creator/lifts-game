@@ -1,0 +1,63 @@
+/* Shared design values. Change one here and it changes everywhere. */
+:root {
+  --ink: #0f1419;
+  --ink-soft: #59626e;
+  --page: #ffffff;
+  --panel: #f3f5f7;
+  --line: #dadfe5;
+
+  /* Used when no team is active. teamTheme() replaces these. */
+  --team-fill: #7db2ff;
+  --team-text: #1f5fc4;
+
+  --font-body: Figtree, 'Segoe UI', system-ui, sans-serif;
+  --font-heading: 'Bricolage Grotesque', var(--font-body);
+  --font-number: 'Big Shoulders Display', Impact, sans-serif;
+
+  --radius: 12px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  line-height: 1.16;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Read aloud by screen readers, not shown on screen. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
