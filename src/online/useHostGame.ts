@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createGame, gameReducer, type GameAction } from '../game/gameReducer'
+import { shuffle } from '../game/questionBank'
 import type { Game, Team } from '../game/types'
 import type { PlayerAction, Room } from './room'
 import { loadSecrets, noteWhenClosed, saveGame, serverNow } from './rooms'
@@ -20,7 +21,14 @@ export async function startGame(
   teams: Omit<Team, 'floor'>[],
 ) {
   const { questions } = await loadSecrets(code)
-  const game = createGame({ teams, winningFloor, questions, now: serverNow() })
+  const game = createGame({
+    teams,
+    winningFloor,
+    questions,
+    // Mixed, so the categories offered each turn differ from game to game.
+    categories: shuffle([...new Set(questions.map(({ category }) => category))]),
+    now: serverNow(),
+  })
   justStarted.set(code, game)
   await saveGame(code, game)
 }

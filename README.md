@@ -19,6 +19,13 @@ Needs Node.js 24.12 or newer.
 `src/theme` holds the team colours. `src/components` holds one component and
 its CSS per pair of files.
 
+## Questions
+
+Organisers add questions under "Add or edit questions", and they are saved in
+that browser. They can be typed in, imported from a spreadsheet, or downloaded
+from [Open Trivia Database](https://opentdb.com), which is licensed under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
 ## Publishing
 
 The game is hosted on Firebase Hosting, using the settings in `.env.live`.

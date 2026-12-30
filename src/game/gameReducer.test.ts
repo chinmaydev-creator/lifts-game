@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createGame, gameReducer, type GameAction } from './gameReducer'
+import { categoriesOnOffer, createGame, gameReducer, type GameAction } from './gameReducer'
 import { rankTeams } from './ranking'
 import { SAMPLE_QUESTIONS } from './sampleQuestions'
 import type { Game } from './types'
@@ -192,6 +192,35 @@ describe('activating the options', () => {
       expect(t.game.turn.outcome).toBe('timeout')
       expect(t.floor()).toBe(15)
     }
+  })
+})
+
+describe('many categories', () => {
+  const categories = Array.from({ length: 24 }, (_, i) => `C${i}`)
+  const offer = (number: number) => categoriesOnOffer({ categories, turn: { number } })
+
+  it('offers four different ones each turn, and all of them over time', () => {
+    const seen = new Set<string>()
+    for (let turn = 1; turn <= 60; turn++) {
+      expect(new Set(offer(turn)).size).toBe(4)
+      expect(offer(turn)).toEqual(offer(turn))
+      if (turn % 2) offer(turn).forEach((name) => seen.add(name)) // one team of two
+    }
+    expect(seen.size).toBe(24)
+  })
+
+  it('only accepts, and randomly picks, one that is on offer', () => {
+    const questions = categories.map((category, i) => ({
+      ...SAMPLE_QUESTIONS[0], id: `q${i}`, category,
+    }))
+    const game = createGame({ teams: [...TEAMS], winningFloor: 50, questions, now: 0 })
+    const hidden = categories.find((name) => !offer(1).includes(name))!
+    const choose = (category: string) =>
+      gameReducer(game, { type: 'chooseCategory', teamId: 'x', category, now: 1, random: 0 })
+    expect(choose(hidden)).toBe(game)
+    expect(choose(offer(1)[2]).turn.question?.category).toBe(offer(1)[2])
+    const late = gameReducer(game, { type: 'timeUp', now: 15_000, random: 0.99 })
+    expect(offer(1)).toContain(late.turn.question?.category)
   })
 })
 

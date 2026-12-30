@@ -20,6 +20,8 @@ export const RULES = {
     /** More time once the options are activated, or after the first 30s. */
     extra: 30,
   },
+  /** How many categories a team can pick from on each turn. */
+  categoriesPerTurn: 4,
   maxTeams: 6,
   maxPlayersPerTeam: 2,
 } as const

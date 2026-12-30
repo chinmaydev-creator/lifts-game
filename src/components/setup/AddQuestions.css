@@ -1,0 +1,112 @@
+/* Shared by the two ways to add many questions at once. */
+.add-questions {
+  display: grid;
+  gap: 14px;
+  padding: 14px 0 6px;
+}
+
+.add-questions a {
+  color: var(--team-text);
+}
+
+.add-questions__categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.add-questions__categories legend {
+  margin-bottom: 8px;
+}
+
+.add-questions__categories label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 12px;
+  border-radius: var(--radius);
+  background: var(--panel);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.add-questions input[type='checkbox'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--team-text);
+}
+
+.add-questions__settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+}
+
+.add-questions__settings label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.add-questions select,
+.add-questions textarea {
+  padding: 8px 10px;
+  border: 1px solid var(--ink-soft);
+  border-radius: var(--radius);
+  background: var(--page);
+  color: var(--ink);
+  font: inherit;
+}
+
+.add-questions textarea {
+  width: 100%;
+  font-size: 16px;
+  resize: vertical;
+}
+
+.question-editor .add-questions__steps,
+.question-editor .add-questions [role='status'] ul {
+  margin: 0;
+  padding-left: 22px;
+}
+
+.question-editor .add-questions__steps {
+  list-style: decimal;
+}
+
+.question-editor .add-questions [role='status'] ul {
+  list-style: disc;
+  font-weight: 400;
+}
+
+/* The list of questions lays its rows out differently. */
+.question-editor .add-questions li {
+  display: list-item;
+  padding: 3px 0;
+  border: 0;
+}
+
+.add-questions__file {
+  display: grid;
+  gap: 6px;
+}
+
+.add-questions__file input {
+  max-width: 100%;
+  font: inherit;
+  font-size: 16px;
+}
+
+.add-questions [role='status']:empty {
+  display: none;
+}
+
+.add-questions [role='status'] {
+  font-weight: 600;
+}

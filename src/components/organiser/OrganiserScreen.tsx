@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { pointsNow } from '../../game/gameReducer'
 import { describeResult } from '../../game/describeResult'
+import { toPublicGame } from '../../game/publicGame'
 import { RULES } from '../../game/rules'
 import type { Game } from '../../game/types'
 import type { Room } from '../../online/room'
@@ -37,7 +38,7 @@ export function OrganiserScreen({
   }
 
   if (game.status === 'finished') {
-    return <RankingScreen game={game} room={room} onNewGame={onNewGame} />
+    return <RankingScreen game={toPublicGame(game)} room={room} onNewGame={onNewGame} />
   }
 
   const { turn } = game

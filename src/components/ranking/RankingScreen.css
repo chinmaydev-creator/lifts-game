@@ -81,3 +81,9 @@
     gap: 12px;
   }
 }
+
+.ranking-screen__credit,
+.ranking-screen__credit a {
+  color: var(--ink-soft);
+  font-size: 15px;
+}

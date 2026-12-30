@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
+  LENGTHS,
   checkDraft,
   countByCategory,
   toQuestion,
@@ -9,6 +10,8 @@ import type { Question } from '../../game/types'
 import { teamTheme } from '../../theme/teamColours'
 import { Button } from '../Button'
 import { TextField } from '../TextField'
+import { SheetImport } from './SheetImport'
+import { TriviaPicker } from './TriviaPicker'
 import './QuestionEditor.css'
 
 type QuestionEditorProps = {
@@ -30,6 +33,18 @@ export function QuestionEditor({ questions, onChange, onDone }: QuestionEditorPr
   const [editingId, setEditingId] = useState<string | null>(null)
   const [error, setError] = useState('')
   const categories = countByCategory(questions)
+  // A long list starts closed, so categories are easy to find.
+  const [fewQuestions] = useState(questions.length <= 40)
+
+  // Downloads add to the list over time, so always start from the latest one.
+  const latest = useRef(questions)
+  useEffect(() => {
+    latest.current = questions
+  }, [questions])
+  const add = (more: Question[]) => {
+    latest.current = [...latest.current, ...more]
+    onChange(latest.current)
+  }
 
   const change = (part: Partial<QuestionDraft>) => {
     setDraft({ ...draft, ...part })
@@ -87,7 +102,7 @@ export function QuestionEditor({ questions, onChange, onDone }: QuestionEditorPr
         <TextField
           label="Category"
           list="question-categories"
-          maxLength={30}
+          maxLength={LENGTHS.category}
           value={draft.category}
           onChange={(event) => change({ category: event.target.value })}
         />
@@ -98,13 +113,13 @@ export function QuestionEditor({ questions, onChange, onDone }: QuestionEditorPr
         </datalist>
         <TextField
           label="Question"
-          maxLength={300}
+          maxLength={LENGTHS.text}
           value={draft.text}
           onChange={(event) => change({ text: event.target.value })}
         />
         <TextField
           label="Correct answer"
-          maxLength={80}
+          maxLength={LENGTHS.option}
           value={draft.answer}
           onChange={(event) => change({ answer: event.target.value })}
         />
@@ -112,7 +127,7 @@ export function QuestionEditor({ questions, onChange, onDone }: QuestionEditorPr
           <TextField
             key={i}
             label={`Wrong option ${i + 1}`}
-            maxLength={80}
+            maxLength={LENGTHS.option}
             value={option}
             onChange={(event) =>
               change({ others: draft.others.with(i, event.target.value) })
@@ -129,14 +144,22 @@ export function QuestionEditor({ questions, onChange, onDone }: QuestionEditorPr
       </form>
 
       <section>
+        <details className="question-editor__add">
+          <summary>Get ready-made questions</summary>
+          <TriviaPicker questions={questions} onAdd={add} />
+        </details>
+        <details className="question-editor__add">
+          <summary>Import from Google Sheets or Excel</summary>
+          <SheetImport questions={questions} onAdd={add} />
+        </details>
         <p className="question-editor__hint">
           Your questions are saved in this browser. Players can’t see this list.
         </p>
         {categories.map(([category, count]) => (
-          <div key={category} className="question-editor__category">
-            <h2>
+          <details key={category} className="question-editor__category" open={fewQuestions}>
+            <summary>
               {category} <span>({count})</span>
-            </h2>
+            </summary>
             <ul>
               {questions
                 .filter((question) => question.category === category)
@@ -162,7 +185,19 @@ export function QuestionEditor({ questions, onChange, onDone }: QuestionEditorPr
                   </li>
                 ))}
             </ul>
-          </div>
+            <button
+              type="button"
+              className="question-editor__delete"
+              onClick={() => {
+                if (window.confirm(`Delete all ${count} questions in ${category}?`)) {
+                  onChange(questions.filter((question) => question.category !== category))
+                  reset()
+                }
+              }}
+            >
+              Delete all in {category}
+            </button>
+          </details>
         ))}
         {questions.length > 0 && (
           <Button

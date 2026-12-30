@@ -1,5 +1,10 @@
 import { useState } from 'react'
-import { countByCategory, loadQuestions, saveQuestions } from '../../game/questionBank'
+import {
+  countByCategory,
+  loadQuestions,
+  pickForGame,
+  saveQuestions,
+} from '../../game/questionBank'
 import { RULES } from '../../game/rules'
 import type { Question } from '../../game/types'
 import type { NewRoom } from '../../online/rooms'
@@ -72,7 +77,7 @@ export function SetupScreen({ onCreate, onBack }: SetupScreenProps) {
     try {
       await onCreate({
         winningFloor,
-        questions: chosen,
+        questions: pickForGame(chosen),
         teams: Object.fromEntries(
           teams.map(({ colour }, i) => [`t${i + 1}`, { name: names[i], colour }]),
         ),
@@ -127,7 +132,7 @@ export function SetupScreen({ onCreate, onBack }: SetupScreenProps) {
             leftOut={leftOut}
             onChange={setLeftOut}
           />
-          <Button onClick={() => setEditing(true)}>Edit questions</Button>
+          <Button onClick={() => setEditing(true)}>Add or edit questions</Button>
         </section>
       </div>
 

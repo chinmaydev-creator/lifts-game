@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { checkDraft, countByCategory, toQuestion } from './questionBank'
+import { checkDraft, countByCategory, pickForGame, toQuestion } from './questionBank'
 
 const draft = {
   category: ' Rivers ',
@@ -25,4 +25,16 @@ it('explains what is missing', () => {
 it('counts questions per category', () => {
   const q = toQuestion(draft, 'q1')
   expect(countByCategory([q, q])).toEqual([['Rivers', 2]])
+})
+
+it('picks a mix that fits in one game from a huge collection', () => {
+  const huge = Array.from({ length: 6000 }, (_, i) =>
+    toQuestion({ ...draft, category: `Category ${i % 30}`, text: `${i} ${'x'.repeat(280)}` }, `q${i}`),
+  )
+  const picked = pickForGame(huge)
+  expect(JSON.stringify(picked).length).toBeLessThan(500_000)
+  const counts = countByCategory(picked).map(([, count]) => count)
+  expect(counts).toHaveLength(30)
+  expect(new Set(counts).size).toBe(1)
+  expect(counts[0]).toBeGreaterThan(10)
 })

@@ -86,7 +86,7 @@ export function gameReducer(game: Game, action: GameAction): Game {
   switch (action.type) {
     case 'chooseCategory':
       if (turn.phase !== 'category') return game
-      if (!game.categories.includes(action.category)) return game
+      if (!categoriesOnOffer(game).includes(action.category)) return game
       return askQuestion(game, action.category, action.now, action.random)
 
     case 'submitAnswer': {
@@ -153,7 +153,7 @@ export function gameReducer(game: Game, action: GameAction): Game {
 function handleTimeUp(game: Game, now: number, random: number): Game {
   switch (game.turn.phase) {
     case 'category':
-      return askQuestion(game, pick(game.categories, random), now, random)
+      return askQuestion(game, pick(categoriesOnOffer(game), random), now, random)
     case 'question':
       return { ...game, turn: enterPhase(game.turn, 'keepGoing', now) }
     case 'keepGoing':
@@ -196,6 +196,26 @@ function startTurn(number: number, teamId: string, now: number): Turn {
     floorsMoved: 0,
   }
   return enterPhase(blank, 'category', now)
+}
+
+/**
+ * The categories to pick from this turn. With many categories, each turn gets
+ * a different few. It depends only on the turn, so every screen agrees.
+ */
+export function categoriesOnOffer({
+  categories,
+  turn,
+}: {
+  categories: string[]
+  turn: Pick<Turn, 'number'>
+}): string[] {
+  const left = [...categories]
+  if (left.length <= RULES.categoriesPerTurn) return left
+  let seed = turn.number
+  return Array.from({ length: RULES.categoriesPerTurn }, () => {
+    seed = (seed * 48271 + 11) % 2147483647
+    return left.splice(seed % left.length, 1)[0]
+  })
 }
 
 /** Picks a question the game hasn't used yet, or any once they run out. */

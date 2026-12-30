@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { describeResult } from '../../game/describeResult'
+import { categoriesOnOffer } from '../../game/gameReducer'
 import type { PublicGame } from '../../game/publicGame'
 import { RULES } from '../../game/rules'
 import { isOnline, type PlayerAction, type Room } from '../../online/room'
@@ -96,7 +97,7 @@ export function TurnPanel({ code, room, game, uid }: TurnPanelProps) {
         {myTurn ? (
           <>
             {phase === 'category' && (
-              <CategoryStage {...stage} categories={game.categories} />
+              <CategoryStage {...stage} categories={categoriesOnOffer(game)} />
             )}
             {(phase === 'question' || phase === 'keepGoing') && (
               <>

@@ -1,7 +1,10 @@
+import { isTrivia } from './questionBank'
 import type { Game, Turn } from './types'
 
 /** The part of a game that everyone may see. Phones and spectators get this. */
 export type PublicGame = Omit<Game, 'questions' | 'usedQuestionIds' | 'turn'> & {
+  /** Set when the game includes questions from Open Trivia Database. */
+  triviaCredit?: true
   turn: Omit<Turn, 'question' | 'pointsAtStake'> & {
     question: PublicQuestion | null
   }
@@ -26,6 +29,7 @@ export function toPublicGame(game: Game): PublicGame {
     categories: game.categories,
     teams: game.teams,
     pausedAt: game.pausedAt,
+    ...(game.questions.some(isTrivia) && { triviaCredit: true }),
     turn: {
       number: turn.number,
       teamId: turn.teamId,

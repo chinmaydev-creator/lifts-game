@@ -17,6 +17,34 @@ export function saveQuestions(questions: Question[]) {
   localStorage.setItem(KEY, JSON.stringify(questions))
 }
 
+/** The database accepts 500,000 characters of questions for one game. */
+const MAX_SIZE = 480_000
+
+/**
+ * Picks the questions to send with a game: a random mix from every category,
+ * so a big collection still fits and games differ.
+ */
+export function pickForGame(questions: Question[]): Question[] {
+  const mixed = shuffle(questions)
+  for (let most = 60; most > 1; most = Math.floor(most * 0.8)) {
+    const counts = new Map<string, number>()
+    const picked = mixed.filter(({ category }) => {
+      const count = (counts.get(category) ?? 0) + 1
+      counts.set(category, count)
+      return count <= most
+    })
+    if (JSON.stringify(picked).length <= MAX_SIZE) return picked
+  }
+  throw new Error('Too many categories for one game')
+}
+
+/** Starts the id of every question from Open Trivia Database, to give credit. */
+export const TRIVIA_ID = 'opentdb-'
+export const isTrivia = ({ id }: Question) => id.startsWith(TRIVIA_ID)
+
+/** The longest text allowed in each part of a question. */
+export const LENGTHS = { category: 30, text: 300, option: 80 }
+
 export type QuestionDraft = {
   category: string
   text: string
@@ -31,6 +59,15 @@ export function checkDraft(draft: QuestionDraft): string {
   if (!text) return 'Add the question.'
   if (!answer) return 'Add the correct answer.'
   if (others.some((option) => !option)) return 'Add all three wrong options.'
+  if (category.length > LENGTHS.category) {
+    return `Keep the category under ${LENGTHS.category} characters.`
+  }
+  if (text.length > LENGTHS.text) {
+    return `Keep the question under ${LENGTHS.text} characters.`
+  }
+  if ([answer, ...others].some((option) => option.length > LENGTHS.option)) {
+    return `Keep every option under ${LENGTHS.option} characters.`
+  }
   const options = [answer, ...others].map((option) => option.toLowerCase())
   if (new Set(options).size < options.length) return 'Make all four options different.'
   return ''
@@ -39,12 +76,16 @@ export function checkDraft(draft: QuestionDraft): string {
 /** Mixes the options once, so the correct answer isn't always first. */
 export function toQuestion(draft: QuestionDraft, id: string): Question {
   const { category, text, answer, others } = tidy(draft)
-  const options = [answer, ...others]
-  for (let i = options.length - 1; i > 0; i--) {
+  return { id, category, text, options: shuffle([answer, ...others]), answer }
+}
+
+export function shuffle<T>(items: T[]): T[] {
+  const mixed = [...items]
+  for (let i = mixed.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1))
-    ;[options[i], options[j]] = [options[j], options[i]]
+    ;[mixed[i], mixed[j]] = [mixed[j], mixed[i]]
   }
-  return { id, category, text, options, answer }
+  return mixed
 }
 
 function tidy(draft: QuestionDraft): QuestionDraft {

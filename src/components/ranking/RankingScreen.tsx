@@ -7,7 +7,7 @@ import { Building } from '../building/Building'
 import './RankingScreen.css'
 
 type RankingScreenProps = {
-  game: Pick<PublicGame, 'teams' | 'winningFloor'>
+  game: Pick<PublicGame, 'teams' | 'winningFloor' | 'triviaCredit'>
   room: Room
   /** Only the organiser can start another game. */
   onNewGame?: () => void
@@ -49,6 +49,23 @@ export function RankingScreen({ game, room, onNewGame }: RankingScreenProps) {
           <Button variant="primary" onClick={onNewGame}>
             New game
           </Button>
+        )}
+        {game.triviaCredit && (
+          <p className="ranking-screen__credit">
+            Some questions are from{' '}
+            <a href="https://opentdb.com" target="_blank" rel="noreferrer">
+              Open Trivia Database
+            </a>
+            ,{' '}
+            <a
+              href="https://creativecommons.org/licenses/by-sa/4.0/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              CC BY-SA 4.0
+            </a>
+            .
+          </p>
         )}
       </section>
     </main>
