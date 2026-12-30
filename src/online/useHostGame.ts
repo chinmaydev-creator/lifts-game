@@ -9,8 +9,10 @@ import { useConnected } from './useConnected'
 type WithoutClock<A> = A extends unknown ? Omit<A, 'now' | 'random'> : never
 export type HostAction = WithoutClock<GameAction>
 
-/** Games started on this page that haven't been opened yet. */
-const justStarted = new Set<string>()
+/** Games started on this page. Opening one needs no download. */
+const justStarted = new Map<string, Game>()
+
+const RETRY_AFTER = 2000
 
 export async function startGame(
   code: string,
@@ -18,8 +20,9 @@ export async function startGame(
   teams: Omit<Team, 'floor'>[],
 ) {
   const { questions } = await loadSecrets(code)
-  justStarted.add(code)
-  await saveGame(code, createGame({ teams, winningFloor, questions, now: serverNow() }))
+  const game = createGame({ teams, winningFloor, questions, now: serverNow() })
+  justStarted.set(code, game)
+  await saveGame(code, game)
 }
 
 function toGameAction(teamId: string, { type, value }: PlayerAction): HostAction {
@@ -67,40 +70,64 @@ export function useHostGame(code: string, room: Room) {
     runLatest.current = run
   })
 
+  const leaving = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => {
+    clearTimeout(leaving.current)
     let unmounted = false
     let stopNoting: (() => void) | undefined
-    loadSecrets(code).then(
-      ({ game: saved, closedAt = 0 }) => {
+    let retry: ReturnType<typeof setTimeout> | undefined
+
+    const open = (saved: Game) => {
+      latest.current = saved
+      setGame(saved)
+      setError('')
+      stopNoting = noteWhenClosed(code)
+    }
+    const load = async () => {
+      try {
+        const { game: saved, closedAt = 0 } = await loadSecrets(code)
         if (unmounted || !saved) return
-        latest.current = saved
-        setGame(saved)
-        stopNoting = noteWhenClosed(code)
+        open(saved)
         // Reopened after closing or refreshing the page. Pause from the moment it
         // closed, so the team doesn't lose any time.
-        if (!justStarted.delete(code) && saved.turn.deadline !== null) {
+        if (saved.turn.deadline !== null) {
           const inThisPhase = closedAt >= saved.turn.phaseStartedAt
           runLatest.current({ type: 'pause' }, inThisPhase ? closedAt : undefined)
         }
-      },
-      () => setError('Could not load the game. Check your internet and refresh.'),
-    )
+      } catch {
+        if (unmounted) return
+        setError('Could not load the game. Trying again…')
+        retry = setTimeout(load, RETRY_AFTER)
+      }
+    }
+
+    const started = justStarted.get(code)
+    if (started) open(started)
+    else load()
+
     return () => {
       unmounted = true
+      clearTimeout(retry)
       stopNoting?.()
       // Left the screen without closing the page, such as with the back button.
-      if (latest.current?.turn.deadline) runLatest.current({ type: 'pause' })
+      // React's development mode leaves and returns at once, so wait a moment.
+      leaving.current = setTimeout(() => {
+        justStarted.delete(code)
+        if (latest.current?.turn.deadline) runLatest.current({ type: 'pause' })
+      })
     }
   }, [code])
 
   // Without internet, answers can't arrive, so stop the clock.
   const connected = useConnected()
+  const loaded = game !== null
   useEffect(() => {
-    if (!connected && latest.current?.turn.deadline) runLatest.current({ type: 'pause' })
-  }, [connected])
+    if (!connected && loaded && latest.current?.turn.deadline) {
+      runLatest.current({ type: 'pause' })
+    }
+  }, [connected, loaded])
 
   // Apply what players sent, oldest first, so the first answer counts.
-  const loaded = game !== null
   const handled = useRef(new Map<string, number>())
   useEffect(() => {
     if (!loaded) return

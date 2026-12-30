@@ -18,3 +18,10 @@ Needs Node.js 24.12 or newer.
 `database.rules.json` decides who may change what.
 `src/theme` holds the team colours. `src/components` holds one component and
 its CSS per pair of files.
+
+## Publishing
+
+Every push to `main` checks the game and publishes it to GitHub Pages. The
+published game uses the Firebase settings in `.env.live`. After changing
+`database.rules.json`, paste it into the Firebase console too, under Realtime
+Database > Rules.
