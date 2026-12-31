@@ -25,6 +25,9 @@ its CSS per pair of files.
 2 points, from when the team reveals them until 10 seconds after it is done. Twice a game, a team can take a timed challenge instead of a question, for
 15 points.
 
+Questions are easy in the bottom third of the building, medium in the middle
+and hard in the top third.
+
 ## Questions
 
 `src/game/indianQuestions.ts` holds the built-in Indian questions and current

@@ -10,6 +10,7 @@ import {
   TRIVIA_ID,
 } from './questionBank'
 import { SAMPLE_QUESTIONS } from './sampleQuestions'
+import { LEVELS } from './types'
 
 it('has usable questions, with no repeats', () => {
   for (const { category, text, options, answer } of INDIAN_QUESTIONS) {
@@ -21,6 +22,25 @@ it('has usable questions, with no repeats', () => {
   expect(new Set(texts).size).toBe(texts.length)
   expect(new Set(INDIAN_QUESTIONS.map(({ id }) => id)).size).toBe(INDIAN_QUESTIONS.length)
   expect(new Set(CHALLENGES).size).toBe(CHALLENGES.length)
+})
+
+it('has enough questions at every level in each category', () => {
+  for (const [category] of countByCategory(INDIAN_QUESTIONS)) {
+    for (const level of LEVELS) {
+      const some = INDIAN_QUESTIONS.filter((q) => q.category === category && q.level === level)
+      expect(some.length, `${category}, ${level}`).toBeGreaterThanOrEqual(5)
+    }
+  }
+})
+
+it('gives questions saved before levels existed theirs, and yours medium', () => {
+  const ours = INDIAN_QUESTIONS.find((q) => q.level === 'hard' && !q.id.startsWith(CURRENT_AFFAIRS_ID))!
+  const saved = addIndianQuestions([
+    { ...ours, level: undefined },
+    { ...ours, id: 'mine', text: 'Who is Chintu?', level: undefined },
+  ])
+  expect(saved.find(({ id }) => id === ours.id)?.level).toBe('hard')
+  expect(saved.find(({ id }) => id === 'mine')?.level).toBe('medium')
 })
 
 it('puts the correct answer in every place about equally', () => {
@@ -38,8 +58,8 @@ it('adds to saved questions once, and replaces old current affairs', () => {
   )
   const old = { ...mine, id: `${CURRENT_AFFAIRS_ID}99`, text: 'Old news?' }
   const once = addIndianQuestions([mine, old])
-  expect(once).toContain(mine)
-  expect(once).not.toContain(old)
+  expect(once).toContainEqual(mine)
+  expect(once).not.toContainEqual(old)
   expect(once).toHaveLength(INDIAN_QUESTIONS.length + 1)
   expect(addIndianQuestions(once)).toHaveLength(once.length)
 })

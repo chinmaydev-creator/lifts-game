@@ -6,9 +6,10 @@ import {
   toQuestion,
   type QuestionDraft,
 } from '../../game/questionBank'
-import type { Question } from '../../game/types'
+import { LEVELS, type Question } from '../../game/types'
 import { teamTheme } from '../../theme/teamColours'
 import { Button } from '../Button'
+import { Chips } from '../Chips'
 import { TextField } from '../TextField'
 import { SheetImport } from './SheetImport'
 import { TriviaPicker } from './TriviaPicker'
@@ -27,6 +28,7 @@ const blank = (category = ''): QuestionDraft => ({
   text: '',
   answer: '',
   others: ['', '', ''],
+  level: 'medium',
 })
 
 /** Add, change and delete questions. They are saved in this browser. */
@@ -83,6 +85,7 @@ export function QuestionEditor({
       text: question.text,
       answer: question.answer,
       others: question.options.filter((option) => option !== question.answer),
+      level: question.level ?? 'medium',
     })
     window.scrollTo({ top: 0 })
   }
@@ -144,6 +147,12 @@ export function QuestionEditor({
             }
           />
         ))}
+        <Chips
+          label="Level"
+          options={LEVELS}
+          value={draft.level ?? 'medium'}
+          onChange={(level) => change({ level })}
+        />
         <p className="question-editor__error" role="alert">
           {error}
         </p>
@@ -176,7 +185,8 @@ export function QuestionEditor({
                 .map((question) => (
                   <li key={question.id}>
                     <p>
-                      {question.text} <strong>{question.answer}</strong>
+                      {question.text} <strong>{question.answer}</strong>{' '}
+                      <span>{question.level ?? 'medium'}</span>
                     </p>
                     <button
                       type="button"

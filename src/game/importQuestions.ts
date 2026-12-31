@@ -1,5 +1,5 @@
 import { checkDraft, toQuestion, type QuestionDraft } from './questionBank'
-import type { Question } from './types'
+import { LEVELS, type Question } from './types'
 
 /** The columns of an imported sheet, in order. */
 export const COLUMNS = [
@@ -9,6 +9,7 @@ export const COLUMNS = [
   'Wrong option 1',
   'Wrong option 2',
   'Wrong option 3',
+  'Level',
 ]
 
 export type ImportResult = {
@@ -36,7 +37,10 @@ export function importQuestions(text: string, existing: Question[]): ImportResul
       answer,
       others: [0, 1, 2].map((n) => others[n] ?? ''),
     }
-    const problem = checkDraft(draft)
+    const typed = sameText(others[3] ?? '')
+    draft.level = LEVELS.find((level) => level === typed)
+    const badLevel = typed && !draft.level && 'Use easy, medium or hard as the level.'
+    const problem = checkDraft(draft) || badLevel
     if (problem) {
       result.problems.push(`Row ${i + 1}: ${problem}`)
       return

@@ -1,6 +1,6 @@
 import { canGuess } from './gameReducer'
 import { isTrivia } from './questionBank'
-import type { Game, Turn } from './types'
+import type { Game, Level, Turn } from './types'
 
 /** The part of a game that everyone may see. Phones and spectators get this. */
 export type PublicGame = Omit<
@@ -19,6 +19,7 @@ export type PublicGame = Omit<
 export type PublicQuestion = {
   category: string
   text: string
+  level: Level
   /** Missing until the team activates them. */
   options?: string[]
   /** Missing until the turn is over. */
@@ -53,6 +54,7 @@ export function toPublicGame(game: Game): PublicGame {
       question: question && {
         category: question.category,
         text: question.text,
+        level: question.level ?? 'medium',
         ...(canGuess(turn) && { options: question.options }),
         ...(phase === 'result' && { answer: question.answer }),
       },

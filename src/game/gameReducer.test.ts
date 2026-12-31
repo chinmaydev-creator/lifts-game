@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { categoriesOnOffer, challengesLeft, createGame, gameReducer, type GameAction } from './gameReducer'
+import {
+  categoriesOnOffer,
+  challengesLeft,
+  createGame,
+  gameReducer,
+  levelFor,
+  type GameAction,
+} from './gameReducer'
 import { rankTeams } from './ranking'
 import { SAMPLE_QUESTIONS } from './sampleQuestions'
 import type { Game } from './types'
@@ -172,11 +179,13 @@ describe('activating the options', () => {
 
   it('gives 30 seconds and 5 floors for the right option', () => {
     const t = new TestGame().category().wait(12).activate()
-    expect(t.wait(29).option('Mars').floor()).toBe(25)
+    expect(t.wait(29).option(t.game.turn.question!.answer).floor()).toBe(25)
   })
 
   it('takes 5 floors for the wrong option', () => {
-    expect(new TestGame().category().wait(12).activate().option('Venus').floor()).toBe(15)
+    const t = new TestGame().category().wait(12).activate()
+    const { answer, options } = t.game.turn.question!
+    expect(t.option(options.find((option) => option !== answer)!).floor()).toBe(15)
   })
 
   it('gives 30 more seconds and full points to a team that keeps going', () => {
@@ -283,6 +292,57 @@ describe('other teams answering', () => {
     game.guess(answer(game)).option(wrong(game))
     expect(game.game.status).toBe('finished')
     expect(floors(game)).toEqual([43, 50])
+  })
+})
+
+describe('a wrong answer', () => {
+  const answers: [string, (game: TestGame) => TestGame][] = [
+    ['typed', (game) => game.type().do({ type: 'markAnswer', correct: false, now: game.now })],
+    ['said out loud', (game) => game.do({ type: 'markAnswer', correct: false, now: game.now })],
+    [
+      'picked from the options',
+      (game) => {
+        const { answer, options } = game.wait(10).activate().game.turn.question!
+        const option = options.find((other) => other !== answer)!
+        return game.do({ type: 'chooseOption', teamId: 'x', option, now: game.now })
+      },
+    ],
+  ]
+  it.each(answers)('%s gives the other teams 10 seconds', (_, answerWrongly) => {
+    const game = answerWrongly(new TestGame().category())
+    expect(game.phase).toBe('others')
+    expect(game.game.turn.deadline).toBe(game.now + 10_000)
+    game.wait(9).guess(game.game.turn.question!.answer)
+    expect(game.phase).toBe('result')
+    expect(game.game.teams.map(({ floor }) => floor)).toEqual([15, 22])
+  })
+})
+
+describe('levels', () => {
+  const levelAt = (floor: number) =>
+    new TestGame(50, floor).category().game.turn.question!.level
+
+  it('get harder in each third of the building', () => {
+    expect([0, 16, 17, 33, 34, 49].map((floor) => levelFor(floor, 50))).toEqual([
+      'easy', 'easy', 'medium', 'medium', 'hard', 'hard',
+    ])
+    expect(levelAt(0)).toBe('easy')
+    expect(levelAt(20)).toBe('medium')
+  })
+
+  it('use the nearest level when a category has none left', () => {
+    // Our Science samples have no hard ones.
+    expect(levelAt(40)).toBe('medium')
+    const game = new TestGame(50, 40)
+    game.game.questions = game.game.questions.map((question) => ({ ...question, level: 'easy' }))
+    expect(game.category().game.turn.question!.level).toBe('easy')
+  })
+
+  it('count a question without one as medium', () => {
+    const game = new TestGame(50, 20)
+    const [first, ...rest] = game.game.questions.filter((q) => q.category === 'Science')
+    game.game.questions = [...rest.map((q) => ({ ...q, level: 'hard' as const })), { ...first, level: undefined }]
+    expect(game.category().game.turn.question!.id).toBe(first.id)
   })
 })
 

@@ -1,6 +1,6 @@
 import { sameText } from '../game/importQuestions'
 import { checkDraft, toQuestion, TRIVIA_ID } from '../game/questionBank'
-import type { Question } from '../game/types'
+import { LEVELS, type Question } from '../game/types'
 
 /** Open Trivia Database, opentdb.com. Free to use with credit, no key needed. */
 const API = 'https://opentdb.com/api.php'
@@ -71,6 +71,7 @@ export function pickTrivia(
       text: decodeURIComponent(result.question),
       answer: decodeURIComponent(result.correct_answer),
       others: result.incorrect_answers.map(decodeURIComponent),
+      level: LEVELS.find((level) => level === result.difficulty),
     }
     if (result.difficulty === 'hard' && !hard) continue
     if (needsOptions(draft.text) || checkDraft(draft)) continue

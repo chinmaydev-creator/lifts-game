@@ -38,3 +38,13 @@ it('joins an existing category whatever its capitals', () => {
   const { questions } = importQuestions(row('bollywood', 'New?', 'A', 'B', 'C', 'D'), SAMPLE_QUESTIONS)
   expect(questions[0].category).toBe('Bollywood')
 })
+
+it('reads an optional level, and explains a wrong one', () => {
+  const row = (text: string, level: string) => `Family,${text},A,B,C,D${level}`
+  const { questions, problems } = importQuestions(
+    [row('One?', ',Hard'), row('Two?', ''), row('Three?', ',tough')].join('\n'),
+    [],
+  )
+  expect(questions.map(({ level }) => level)).toEqual(['hard', 'medium'])
+  expect(problems).toEqual(['Row 3: Use easy, medium or hard as the level.'])
+})

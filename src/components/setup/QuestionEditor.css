@@ -67,6 +67,10 @@
   list-style: none;
 }
 
+.question-editor li span {
+  color: var(--ink-soft);
+}
+
 .question-editor li {
   display: flex;
   gap: 14px;

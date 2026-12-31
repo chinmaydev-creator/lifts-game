@@ -38,7 +38,7 @@ export function FloorPicker({ floor, onChange }: FloorPickerProps) {
           ↑
         </button>
       </div>
-      <p>The first lift to get here wins.</p>
+      <p>The first lift to get here wins. Questions get harder on the way up.</p>
     </section>
   )
 }

@@ -28,6 +28,7 @@ it('hides the options and answer until they should be shown', () => {
   expect(toPublicGame(game).turn.question).toEqual({
     category: 'Science',
     text: secret('science-1').text,
+    level: 'easy',
     options,
   })
 

@@ -14,8 +14,8 @@ const EXAMPLE =
   encodeURIComponent(
     [
       COLUMNS.join(','),
-      'Rivers,"Which river is known as the ""Sorrow of Bihar""?",Kosi,Damodar,Brahmaputra,Mahanadi',
-      'Cricket,Who captained India to the 1983 World Cup?,Kapil Dev,Sunil Gavaskar,Ravi Shastri,Mohinder Amarnath',
+      'Rivers,"Which river is known as the ""Sorrow of Bihar""?",Kosi,Damodar,Brahmaputra,Mahanadi,medium',
+      'Cricket,Who captained India to the 1983 World Cup?,Kapil Dev,Sunil Gavaskar,Ravi Shastri,Mohinder Amarnath,easy',
     ].join('\n'),
   )
 
@@ -37,7 +37,8 @@ export function SheetImport({ questions, onAdd }: SheetImportProps) {
     <div className="add-questions">
       <ol className="add-questions__steps">
         <li>
-          Make a sheet with these columns: {COLUMNS.join(', ')}.{' '}
+          Make a sheet with these columns: {COLUMNS.join(', ')}. The level is easy, medium
+          or hard, and you can leave it out.{' '}
           <a href={EXAMPLE} download="lifts-questions.csv">
             Download an example
           </a>

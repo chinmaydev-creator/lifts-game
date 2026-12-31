@@ -7,6 +7,9 @@ export type Team = {
   floor: number
 }
 
+export const LEVELS = ['easy', 'medium', 'hard'] as const
+export type Level = (typeof LEVELS)[number]
+
 export type Question = {
   id: string
   category: string
@@ -14,6 +17,8 @@ export type Question = {
   options: string[]
   /** Must match one of the options exactly. */
   answer: string
+  /** Counts as medium when missing. */
+  level?: Level
 }
 
 /** Where a turn has got to. */

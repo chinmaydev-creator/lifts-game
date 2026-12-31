@@ -1,5 +1,15 @@
 import { RULES } from './rules'
-import type { Challenge, Game, Outcome, Phase, Question, Team, Turn } from './types'
+import {
+  LEVELS,
+  type Challenge,
+  type Game,
+  type Level,
+  type Outcome,
+  type Phase,
+  type Question,
+  type Team,
+  type Turn,
+} from './types'
 
 /**
  * Everything that can happen in a game.
@@ -277,11 +287,30 @@ export function categoriesOnOffer({
   })
 }
 
-/** Picks a question the game hasn't used yet, or any once they run out. */
+/** Easy in the bottom third of the building, hard in the top third. */
+export function levelFor(floor: number, winningFloor: number): Level {
+  const third = Math.floor((floor / winningFloor) * LEVELS.length)
+  return LEVELS[Math.min(third, LEVELS.length - 1)]
+}
+
+/** The questions closest to a level, so a category never runs dry. */
+function nearestTo(level: Level, questions: Question[]): Question[] {
+  const distance = (question: Question) =>
+    Math.abs(LEVELS.indexOf(question.level ?? 'medium') - LEVELS.indexOf(level))
+  const nearest = Math.min(...questions.map(distance))
+  return questions.filter((question) => distance(question) === nearest)
+}
+
+/**
+ * Picks a question to suit how high the team is. It is one the game hasn't used
+ * yet, until they run out.
+ */
 function askQuestion(game: Game, category: string, now: number, random: number): Game {
   const all = game.questions.filter((question) => question.category === category)
   const unused = all.filter(({ id }) => !game.usedQuestionIds.includes(id))
-  const question = pick(unused.length > 0 ? unused : all, random)
+  const { floor } = game.teams.find(({ id }) => id === game.turn.teamId)!
+  const level = levelFor(floor, game.winningFloor)
+  const question = pick(nearestTo(level, unused.length > 0 ? unused : all), random)
   return {
     ...game,
     usedQuestionIds: [...new Set([...game.usedQuestionIds, question.id])],

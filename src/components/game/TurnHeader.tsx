@@ -1,8 +1,12 @@
 import type { CSSProperties } from 'react'
 import type { PublicGame } from '../../game/publicGame'
+import type { Level } from '../../game/types'
 import { playersIn, type Room } from '../../online/room'
 import { secondsUntil, useGameTime } from '../../online/useServerTime'
 import './TurnHeader.css'
+
+/** "Hard question" */
+const levelName = (level: Level) => `${level[0].toUpperCase()}${level.slice(1)} question`
 
 /** The team, its players, and the countdown with a bar. */
 export function TurnHeader({ room, game }: { room: Room; game: PublicGame }) {
@@ -22,6 +26,7 @@ export function TurnHeader({ room, game }: { room: Room; game: PublicGame }) {
           {playersIn(room, teamId)
             .map((player) => player.name)
             .join(' and ')}
+          {game.turn.question && ` · ${levelName(game.turn.question.level)}`}
         </p>
       </div>
       {deadline !== null && (

@@ -8,6 +8,7 @@ export const SAMPLE_QUESTIONS: Question[] = [
     text: 'Who directed the 1975 film Sholay?',
     options: ['Ramesh Sippy', 'Yash Chopra', 'Raj Kapoor', 'Manmohan Desai'],
     answer: 'Ramesh Sippy',
+    level: 'medium',
   },
   {
     id: 'bollywood-2',
@@ -15,6 +16,7 @@ export const SAMPLE_QUESTIONS: Question[] = [
     text: 'Which film has the song "Chaiyya Chaiyya"?',
     options: ['Kuch Kuch Hota Hai', 'Dil Se..', 'Taal', 'Lagaan'],
     answer: 'Dil Se..',
+    level: 'easy',
   },
   {
     id: 'bollywood-3',
@@ -22,6 +24,7 @@ export const SAMPLE_QUESTIONS: Question[] = [
     text: 'Which sport is at the centre of Lagaan?',
     options: ['Hockey', 'Kabaddi', 'Cricket', 'Football'],
     answer: 'Cricket',
+    level: 'easy',
   },
   {
     id: 'bollywood-4',
@@ -29,6 +32,7 @@ export const SAMPLE_QUESTIONS: Question[] = [
     text: 'Who played the lead role of Rancho in 3 Idiots?',
     options: ['R. Madhavan', 'Sharman Joshi', 'Boman Irani', 'Aamir Khan'],
     answer: 'Aamir Khan',
+    level: 'easy',
   },
   {
     id: 'bollywood-5',
@@ -36,6 +40,7 @@ export const SAMPLE_QUESTIONS: Question[] = [
     text: 'Which wrestler\'s family is Dangal based on?',
     options: ['Mahavir Singh Phogat', 'Sushil Kumar', 'Yogeshwar Dutt', 'Satpal Singh'],
     answer: 'Mahavir Singh Phogat',
+    level: 'medium',
   },
   {
     id: 'science-1',
@@ -43,6 +48,7 @@ export const SAMPLE_QUESTIONS: Question[] = [
     text: 'Which planet is known as the Red Planet?',
     options: ['Venus', 'Mars', 'Jupiter', 'Mercury'],
     answer: 'Mars',
+    level: 'easy',
   },
   {
     id: 'science-2',
@@ -50,6 +56,7 @@ export const SAMPLE_QUESTIONS: Question[] = [
     text: 'What is the chemical symbol for gold?',
     options: ['Ag', 'Gd', 'Au', 'Go'],
     answer: 'Au',
+    level: 'easy',
   },
   {
     id: 'science-3',
@@ -57,6 +64,7 @@ export const SAMPLE_QUESTIONS: Question[] = [
     text: 'Which gas do plants take in for photosynthesis?',
     options: ['Oxygen', 'Nitrogen', 'Hydrogen', 'Carbon dioxide'],
     answer: 'Carbon dioxide',
+    level: 'easy',
   },
   {
     id: 'science-4',
@@ -64,6 +72,7 @@ export const SAMPLE_QUESTIONS: Question[] = [
     text: 'How many bones does a typical adult human have?',
     options: ['206', '186', '226', '306'],
     answer: '206',
+    level: 'medium',
   },
   {
     id: 'science-5',
@@ -71,6 +80,7 @@ export const SAMPLE_QUESTIONS: Question[] = [
     text: 'Which part of the cell is called its powerhouse?',
     options: ['Nucleus', 'Mitochondrion', 'Ribosome', 'Cell wall'],
     answer: 'Mitochondrion',
+    level: 'medium',
   },
   {
     id: 'math-1',
@@ -78,6 +88,7 @@ export const SAMPLE_QUESTIONS: Question[] = [
     text: 'What is 15% of 200?',
     options: ['15', '25', '30', '35'],
     answer: '30',
+    level: 'easy',
   },
   {
     id: 'math-2',
@@ -85,6 +96,7 @@ export const SAMPLE_QUESTIONS: Question[] = [
     text: 'How many degrees do the angles of a triangle add up to?',
     options: ['90', '270', '360', '180'],
     answer: '180',
+    level: 'medium',
   },
   {
     id: 'math-3',
@@ -92,6 +104,7 @@ export const SAMPLE_QUESTIONS: Question[] = [
     text: 'What is the smallest prime number?',
     options: ['2', '1', '3', '0'],
     answer: '2',
+    level: 'easy',
   },
   {
     id: 'math-4',
@@ -99,6 +112,7 @@ export const SAMPLE_QUESTIONS: Question[] = [
     text: 'What is the square root of 144?',
     options: ['11', '12', '14', '16'],
     answer: '12',
+    level: 'easy',
   },
   {
     id: 'math-5',
@@ -106,6 +120,7 @@ export const SAMPLE_QUESTIONS: Question[] = [
     text: 'What is 7 factorial divided by 6 factorial?',
     options: ['6', '1', '7', '42'],
     answer: '7',
+    level: 'medium',
   },
   {
     id: 'philosophy-1',
@@ -113,6 +128,7 @@ export const SAMPLE_QUESTIONS: Question[] = [
     text: 'Who wrote The Republic?',
     options: ['Aristotle', 'Socrates', 'Epicurus', 'Plato'],
     answer: 'Plato',
+    level: 'medium',
   },
   {
     id: 'philosophy-2',
@@ -120,6 +136,7 @@ export const SAMPLE_QUESTIONS: Question[] = [
     text: 'Who wrote "I think, therefore I am"?',
     options: ['René Descartes', 'Immanuel Kant', 'John Locke', 'David Hume'],
     answer: 'René Descartes',
+    level: 'medium',
   },
   {
     id: 'philosophy-3',
@@ -127,6 +144,7 @@ export const SAMPLE_QUESTIONS: Question[] = [
     text: 'Who was the teacher of Alexander the Great?',
     options: ['Plato', 'Aristotle', 'Socrates', 'Pythagoras'],
     answer: 'Aristotle',
+    level: 'medium',
   },
   {
     id: 'philosophy-4',
@@ -134,6 +152,7 @@ export const SAMPLE_QUESTIONS: Question[] = [
     text: 'Which philosopher wrote Thus Spoke Zarathustra?',
     options: ['Karl Marx', 'Arthur Schopenhauer', 'Friedrich Nietzsche', 'Martin Heidegger'],
     answer: 'Friedrich Nietzsche',
+    level: 'hard',
   },
   {
     id: 'philosophy-5',
@@ -141,5 +160,6 @@ export const SAMPLE_QUESTIONS: Question[] = [
     text: 'Which school of Indian philosophy is Adi Shankara known for?',
     options: ['Samkhya', 'Nyaya', 'Charvaka', 'Advaita Vedanta'],
     answer: 'Advaita Vedanta',
+    level: 'medium',
   },
 ]

@@ -1,6 +1,6 @@
 import { CURRENT_AFFAIRS_ID, INDIAN_QUESTIONS, PACK_VERSION } from './indianQuestions'
 import { SAMPLE_QUESTIONS } from './sampleQuestions'
-import type { Question } from './types'
+import type { Level, Question } from './types'
 
 /** The organiser's questions are saved in their browser between games. */
 const KEY = 'lifts-questions'
@@ -21,9 +21,17 @@ export function loadQuestions(): Question[] {
   }
 }
 
-/** Adds our Indian questions first, and swaps old current affairs for new. */
+/**
+ * Adds our Indian questions first, and swaps old current affairs for new. Our
+ * questions saved before levels existed get theirs.
+ */
 export function addIndianQuestions(questions: Question[]): Question[] {
-  const kept = questions.filter(({ id }) => !id.startsWith(CURRENT_AFFAIRS_ID))
+  const ours = new Map(
+    [...INDIAN_QUESTIONS, ...SAMPLE_QUESTIONS].map((question) => [question.text, question]),
+  )
+  const kept = questions
+    .filter(({ id }) => !id.startsWith(CURRENT_AFFAIRS_ID))
+    .map((question) => ({ ...question, level: question.level ?? ours.get(question.text)?.level ?? 'medium' }))
   const have = new Set(kept.flatMap(({ id, text }) => [id, text]))
   const added = INDIAN_QUESTIONS.filter(({ id, text }) => !have.has(id) && !have.has(text))
   return [...added, ...kept]
@@ -81,6 +89,7 @@ export type QuestionDraft = {
   text: string
   answer: string
   others: string[]
+  level?: Level
 }
 
 /** Returns what is wrong with a draft, or '' if it is ready to save. */
@@ -106,8 +115,8 @@ export function checkDraft(draft: QuestionDraft): string {
 
 /** Mixes the options once, so the correct answer isn't always first. */
 export function toQuestion(draft: QuestionDraft, id: string): Question {
-  const { category, text, answer, others } = tidy(draft)
-  return { id, category, text, options: shuffle([answer, ...others]), answer }
+  const { category, text, answer, others, level = 'medium' } = tidy(draft)
+  return { id, category, text, options: shuffle([answer, ...others]), answer, level }
 }
 
 export function shuffle<T>(items: T[]): T[] {
@@ -121,6 +130,7 @@ export function shuffle<T>(items: T[]): T[] {
 
 function tidy(draft: QuestionDraft): QuestionDraft {
   return {
+    ...draft,
     category: draft.category.trim(),
     text: draft.text.trim(),
     answer: draft.answer.trim(),

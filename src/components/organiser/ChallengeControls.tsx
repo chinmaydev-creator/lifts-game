@@ -7,6 +7,7 @@ import type { Challenge, Game } from '../../game/types'
 import type { HostAction } from '../../online/useHostGame'
 import { secondsUntil, useGameTime } from '../../online/useServerTime'
 import { Button } from '../Button'
+import { Chips } from '../Chips'
 import './ChallengeControls.css'
 
 type ControlProps = {
@@ -124,20 +125,12 @@ function Chooser({
           onChange={(event) => setText(event.target.value)}
         />
       </label>
-      <fieldset>
-        <legend>Seconds</legend>
-        {[...RULES.challengeSeconds].sort((a, b) => a - b).map((option) => (
-          <label key={option}>
-            <input
-              type="radio"
-              name="seconds"
-              checked={seconds === option}
-              onChange={() => setSeconds(option)}
-            />
-            {option}
-          </label>
-        ))}
-      </fieldset>
+      <Chips
+        label="Seconds"
+        options={[...RULES.challengeSeconds].sort((a, b) => a - b)}
+        value={seconds}
+        onChange={setSeconds}
+      />
       <div className="challenge-controls__buttons">
         <Button type="submit" variant="primary" disabled={!text.trim()}>
           Show to everyone
