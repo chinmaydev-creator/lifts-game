@@ -195,7 +195,7 @@ describe('activating the options', () => {
       new TestGame().toKeepGoing(),
       new TestGame().category().wait(12).activate(),
     ]) {
-      t.wait(30).timeUp()
+      t.wait(30).timeUp().close()
       expect(t.game.turn.outcome).toBe('timeout')
       expect(t.floor()).toBe(15)
     }
@@ -212,19 +212,25 @@ describe('other teams answering', () => {
   const choose = (game: TestGame, option: string) =>
     game.do({ type: 'chooseOption', teamId: 'x', option, now: game.now })
 
-  it('only starts when the team reveals the options', () => {
+  it('does not start while the team answers without the options', () => {
     const game = new TestGame().category().wait(10)
     expect(game.guess(answer(game)).game.turn.guesses).toEqual({})
     game.activate().guess(answer(game))
     expect(game.game.turn.guesses).toEqual({ y: answer(game) })
   })
 
-  it('does not wait for them when the options were never revealed', () => {
+  it('gives them 10 seconds when the options were never revealed', () => {
     const game = new TestGame().category().type()
     expect(game.guess(answer(game)).game.turn.guesses).toEqual({})
     game.do({ type: 'markAnswer', correct: true, now: game.now })
+    expect(game.phase).toBe('others')
+    game.wait(9).guess(answer(game))
     expect(game.phase).toBe('result')
-    expect(floors(game)).toEqual([35, 20])
+    expect(floors(game)).toEqual([35, 22])
+
+    const slow = new TestGame().toKeepGoing().wait(30).timeUp()
+    expect(slow.phase).toBe('others')
+    expect(floors(slow.guess(answer(slow)))).toEqual([15, 22])
   })
 
   it('gives 2 floors for the right option, and takes none for a wrong one', () => {
@@ -256,7 +262,7 @@ describe('other teams answering', () => {
     expect(floors(game)).toEqual([25, 20])
   })
 
-  it('does not wait once everyone has answered, or when time ran out', () => {
+  it('does not wait once everyone has answered, or when they had the full 30', () => {
     const early = revealed()
     expect(choose(early.guess(answer(early)), answer(early)).phase).toBe('result')
     const late = revealed()

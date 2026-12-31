@@ -289,7 +289,7 @@ function askQuestion(game: Game, category: string, now: number, random: number):
   }
 }
 
-/** Whether the other teams can answer. Only once the options are revealed. */
+/** Whether the other teams can answer. Once the options are revealed, or the team is done. */
 export function canGuess({ phase }: Pick<Turn, 'phase'>): boolean {
   return phase === 'options' || phase === 'others'
 }
@@ -299,13 +299,14 @@ function allGuessed({ teams, turn }: Game): boolean {
 }
 
 /**
- * The team has answered or run out of time. If it revealed the options and was
- * quick, the other teams get a few more seconds before anyone sees the answer.
+ * The team has answered or run out of time. The other teams get a few seconds
+ * with the options before anyone sees the answer, unless they've had their chance.
  */
 function finishQuestion(game: Game, outcome: Outcome, points: number, now: number): Game {
   const { turn } = game
   const next = { ...game, turn: { ...turn, outcome, pointsAtStake: points } }
-  if (outcome === 'timeout' || !canGuess(turn) || allGuessed(next)) {
+  const hadFullTime = outcome === 'timeout' && turn.phase === 'options'
+  if (hadFullTime || allGuessed(next)) {
     return finishTurn(next, now)
   }
   return { ...next, turn: enterPhase(next.turn, 'others', now) }

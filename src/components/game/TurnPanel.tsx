@@ -95,9 +95,9 @@ export function TurnPanel({ code, room, game, uid }: TurnPanelProps) {
             )}
           </>
         )}
-        {/* While other teams can still tap, they don't see it. */}
-        {(phase === 'marking' || (phase === 'others' && myTurn)) && turn.answer && (
-          <Fact label={myTurn ? 'Your answer' : 'Their answer'} value={turn.answer} />
+        {/* Only their own team sees it, or the others could copy it. */}
+        {(phase === 'marking' || phase === 'others') && myTurn && turn.answer && (
+          <Fact label="Your answer" value={turn.answer} />
         )}
       </div>
 
@@ -212,8 +212,8 @@ function Watching({ room, game, myTeamId }: WatchingProps) {
       {doing && <p role="status">{doing}</p>}
       {myTeamId && (turn.phase === 'question' || turn.phase === 'keepGoing') && (
         <p>
-          If they reveal the options, your team can answer too, for {RULES.points.others}{' '}
-          points.
+          Your team answers next, for {RULES.points.others} points: when they reveal the
+          options or finish.
         </p>
       )}
       {mine >= 0 && (

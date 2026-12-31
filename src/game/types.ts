@@ -24,7 +24,7 @@ export type Phase =
   | 'keepGoing' // still without options: more time, full points
   | 'options' // choosing one of the options
   | 'marking' // the organiser is checking a typed answer
-  | 'others' // the options were revealed and the team is done, the others have a few seconds left
+  | 'others' // the team is done, the other teams have a few seconds left
   | 'result' // the turn is over
 
 export type Outcome = 'correct' | 'wrong' | 'timeout' | 'skipped'
