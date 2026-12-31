@@ -39,6 +39,7 @@ function toGameAction(teamId: string, { type, value }: PlayerAction): HostAction
       return { type, teamId, category: value }
     case 'submitAnswer':
       return { type, teamId, answer: value }
+    case 'takeChallenge':
     case 'activateOptions':
       return { type, teamId }
     case 'chooseOption':
@@ -173,8 +174,7 @@ export function useHostGame(code: string, room: Room) {
 
   useEffect(() => {
     const timer = setInterval(() => {
-      const { challenge, turn } = latest.current ?? {}
-      const deadline = challenge ? challenge.deadline : turn?.deadline
+      const { deadline } = latest.current?.turn ?? {}
       if (deadline && serverNow() >= deadline + GRACE) runLatest.current({ type: 'timeUp' })
     }, 200)
     return () => clearInterval(timer)

@@ -13,8 +13,6 @@ export type PublicGame = Omit<
     question: PublicQuestion | null
     /** Which of the other teams have answered, but not what. */
     guessed: string[]
-    /** For the other teams' phones. Never show these to the team answering. */
-    guessOptions?: string[]
   }
 }
 
@@ -38,6 +36,7 @@ export function toPublicGame(game: Game): PublicGame {
     teams: game.teams,
     pausedAt: game.pausedAt,
     challenge: game.challenge,
+    challengesTaken: game.challengesTaken,
     ...(game.questions.some(isTrivia) && { triviaCredit: true }),
     turn: {
       number: turn.number,
@@ -51,13 +50,10 @@ export function toPublicGame(game: Game): PublicGame {
       floorsMoved: turn.floorsMoved,
       othersMoved: turn.othersMoved,
       guessed: Object.keys(turn.guesses),
-      ...(question &&
-        canGuess(turn) &&
-        game.teams.length > 1 && { guessOptions: question.options }),
       question: question && {
         category: question.category,
         text: question.text,
-        ...(phase === 'options' && { options: question.options }),
+        ...(canGuess(turn) && { options: question.options }),
         ...(phase === 'result' && { answer: question.answer }),
       },
     },

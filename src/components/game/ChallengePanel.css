@@ -7,7 +7,7 @@
   overflow-wrap: anywhere;
 }
 
-.challenge-panel h2 {
+.challenge-panel > h2 {
   color: var(--team-text);
   font-size: 21px;
 }
@@ -19,15 +19,6 @@
 .challenge-panel__news {
   font-size: 24px;
   font-weight: 600;
-}
-
-.challenge-timer {
-  color: var(--ink-soft);
-}
-
-.challenge-timer strong {
-  color: var(--ink);
-  font: 700 130px/0.95 var(--font-number);
 }
 
 @media (max-width: 900px) {

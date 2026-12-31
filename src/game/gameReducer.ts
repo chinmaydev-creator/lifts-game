@@ -9,6 +9,7 @@ import type { Challenge, Game, Outcome, Phase, Question, Team, Turn } from './ty
 export type GameAction =
   // Sent by the team whose turn it is
   | { type: 'chooseCategory'; teamId: string; category: string; now: number; random: number }
+  | { type: 'takeChallenge'; teamId: string; now: number }
   | { type: 'submitAnswer'; teamId: string; answer: string; now: number }
   | { type: 'activateOptions'; teamId: string; now: number }
   | { type: 'chooseOption'; teamId: string; option: string; now: number }
@@ -22,9 +23,9 @@ export type GameAction =
   | { type: 'closeGuesses'; now: number }
   | { type: 'showChallenge'; text: string; seconds: number }
   | { type: 'startChallenge'; now: number }
-  | { type: 'stopChallenge' }
-  | { type: 'cancelChallenge' }
-  | { type: 'judgeChallenge'; teamIds: string[] }
+  | { type: 'stopChallenge'; now: number }
+  | { type: 'cancelChallenge'; now: number }
+  | { type: 'judgeChallenge'; done: boolean; now: number }
   | { type: 'pause'; now: number }
   | { type: 'resume'; now: number }
   | { type: 'endGame' }
@@ -72,6 +73,7 @@ export function createGame({
     pausedAt: null,
     challenge: null,
     challengesDone: [],
+    challengesTaken: {},
   }
 }
 
@@ -100,6 +102,16 @@ export function gameReducer(game: Game, action: GameAction): Game {
       if (turn.phase !== 'category') return game
       if (!categoriesOnOffer(game).includes(action.category)) return game
       return askQuestion(game, action.category, action.now, action.random)
+
+    case 'takeChallenge': {
+      if (turn.phase !== 'category' || challengesLeft(game, turn.teamId) === 0) return game
+      return {
+        ...game,
+        challengesTaken: countChallenge(game, 1),
+        challenge: { text: '', seconds: 0, phase: 'choosing' },
+        turn: enterPhase(turn, 'challenge', action.now),
+      }
+    }
 
     case 'submitAnswer': {
       const answer = action.answer.trim()
@@ -162,7 +174,6 @@ export function gameReducer(game: Game, action: GameAction): Game {
 
     case 'nextTurn': {
       if (turn.phase !== 'result') return game
-      if (game.challenge && game.challenge.phase !== 'done') return game
       const current = game.teams.findIndex((team) => team.id === turn.teamId)
       const next = game.teams[(current + 1) % game.teams.length]
       return {
@@ -186,7 +197,6 @@ export function gameReducer(game: Game, action: GameAction): Game {
       return game
 
     case 'timeUp':
-      if (game.challenge) return stopWhenTimeUp(game, action.now)
       if (!isTimeUp(turn, action.now)) return game
       return handleTimeUp(game, action.now, action.random)
   }
@@ -203,6 +213,8 @@ function handleTimeUp(game: Game, now: number, random: number): Game {
       return finishQuestion(game, 'timeout', -RULES.points.penalty, now)
     case 'others':
       return finishTurn(game, now)
+    case 'challenge':
+      return challengeReducer(game, { type: 'stopChallenge', now })
     default:
       return game
   }
@@ -214,6 +226,7 @@ const PHASE_SECONDS: Partial<Record<Phase, number>> = {
   question: RULES.seconds.question,
   keepGoing: RULES.seconds.extra,
   options: RULES.seconds.extra,
+  others: RULES.seconds.others,
 }
 
 function enterPhase(turn: Turn, phase: Phase, now: number): Turn {
@@ -276,9 +289,9 @@ function askQuestion(game: Game, category: string, now: number, random: number):
   }
 }
 
-/** Whether the other teams can tap an answer now. */
+/** Whether the other teams can answer. Only once the options are revealed. */
 export function canGuess({ phase }: Pick<Turn, 'phase'>): boolean {
-  return ['question', 'keepGoing', 'options', 'marking', 'others'].includes(phase)
+  return phase === 'options' || phase === 'others'
 }
 
 function allGuessed({ teams, turn }: Game): boolean {
@@ -286,19 +299,16 @@ function allGuessed({ teams, turn }: Game): boolean {
 }
 
 /**
- * The team has answered or run out of time. If it was quick, the other teams
- * get a few more seconds before anyone sees the answer.
+ * The team has answered or run out of time. If it revealed the options and was
+ * quick, the other teams get a few more seconds before anyone sees the answer.
  */
 function finishQuestion(game: Game, outcome: Outcome, points: number, now: number): Game {
   const { turn } = game
   const next = { ...game, turn: { ...turn, outcome, pointsAtStake: points } }
-  // While the organiser marked a typed answer, the others could still tap.
-  const answeredAt = turn.phase === 'marking' ? turn.phaseStartedAt : now
-  const deadline = answeredAt + RULES.seconds.others * 1000
-  if (outcome === 'timeout' || allGuessed(next) || now >= deadline) {
+  if (outcome === 'timeout' || !canGuess(turn) || allGuessed(next)) {
     return finishTurn(next, now)
   }
-  return { ...next, turn: { ...enterPhase(next.turn, 'others', now), deadline } }
+  return { ...next, turn: enterPhase(next.turn, 'others', now) }
 }
 
 /** Moves every lift that earned it, and shows the result. */
@@ -338,60 +348,85 @@ function moveLifts(game: Game, points: Record<string, number>): Game {
   return { ...game, teams, status: won ? 'finished' : 'playing' }
 }
 
-type ChallengeAction = Extract<GameAction, { type: `${string}Challenge` }>
-
-function challengeReducer(game: Game, action: ChallengeAction): Game {
-  const { challenge } = game
-  if (action.type === 'showChallenge') {
-    const text = action.text.trim()
-    if (game.turn.phase !== 'result' || challenge || !text) return game
-    return {
-      ...game,
-      challengesDone: [...game.challengesDone, text],
-      challenge: {
-        text,
-        seconds: action.seconds,
-        phase: 'ready',
-        startedAt: null,
-        deadline: null,
-        winners: [],
-      },
-    }
-  }
-  if (!challenge || challenge.phase === 'done') return game
-  const change = (part: Partial<Challenge>): Game => ({
-    ...game,
-    challenge: { ...challenge, ...part },
-  })
-
-  switch (action.type) {
-    case 'startChallenge':
-      if (challenge.phase !== 'ready') return game
-      return change({
-        phase: 'running',
-        startedAt: action.now,
-        deadline: action.now + challenge.seconds * 1000,
-      })
-    case 'stopChallenge':
-      return challenge.phase === 'running'
-        ? change({ phase: 'judging', deadline: null })
-        : game
-    case 'cancelChallenge':
-      return { ...game, challenge: null }
-    case 'judgeChallenge': {
-      if (challenge.phase !== 'judging') return game
-      const winners = game.teams.map(({ id }) => id).filter((id) => action.teamIds.includes(id))
-      const points = Object.fromEntries(winners.map((id) => [id, RULES.points.challenge]))
-      return moveLifts(change({ phase: 'done', winners }), points)
-    }
-  }
+/** How many more challenges a team can take in this game. */
+export function challengesLeft(
+  { challengesTaken }: Pick<Game, 'challengesTaken'>,
+  teamId: string,
+): number {
+  return RULES.challengesPerTeam - (challengesTaken[teamId] ?? 0)
 }
 
-function stopWhenTimeUp(game: Game, now: number): Game {
-  const { deadline } = game.challenge!
-  return deadline !== null && now >= deadline
-    ? challengeReducer(game, { type: 'stopChallenge' })
-    : game
+function countChallenge({ challengesTaken, turn }: Game, change: number) {
+  return { ...challengesTaken, [turn.teamId]: (challengesTaken[turn.teamId] ?? 0) + change }
+}
+
+type OrganiserChallengeAction = Extract<
+  GameAction,
+  {
+    type:
+      | 'showChallenge'
+      | 'startChallenge'
+      | 'stopChallenge'
+      | 'cancelChallenge'
+      | 'judgeChallenge'
+  }
+>
+
+/** The organiser's part of a challenge. Each step only follows the last one. */
+function challengeReducer(game: Game, action: OrganiserChallengeAction): Game {
+  const { challenge, turn } = game
+  if (!challenge || turn.phase !== 'challenge') return game
+  const enter = (phase: Challenge['phase']): Challenge => ({ ...challenge, phase })
+
+  switch (action.type) {
+    case 'showChallenge': {
+      const text = action.text.trim()
+      if (challenge.phase !== 'choosing' || !text) return game
+      return {
+        ...game,
+        challengesDone: [...game.challengesDone, text],
+        challenge: { text, seconds: action.seconds, phase: 'ready' },
+      }
+    }
+    case 'startChallenge':
+      if (challenge.phase !== 'ready') return game
+      return {
+        ...game,
+        challenge: enter('running'),
+        turn: {
+          ...turn,
+          phaseStartedAt: action.now,
+          deadline: action.now + challenge.seconds * 1000,
+        },
+      }
+    case 'stopChallenge':
+      if (challenge.phase !== 'running') return game
+      return { ...game, challenge: enter('judging'), turn: { ...turn, deadline: null } }
+    case 'cancelChallenge':
+      // The team picks again, and this one doesn't count.
+      return {
+        ...game,
+        challenge: null,
+        challengesTaken: countChallenge(game, -1),
+        turn: enterPhase(turn, 'category', action.now),
+      }
+    case 'judgeChallenge': {
+      if (challenge.phase !== 'judging') return game
+      const { done, now } = action
+      return finishTurn(
+        {
+          ...game,
+          challenge: enter('done'),
+          turn: {
+            ...turn,
+            outcome: done ? 'correct' : 'wrong',
+            pointsAtStake: done ? RULES.points.challenge : 0,
+          },
+        },
+        now,
+      )
+    }
+  }
 }
 
 /** Moves the clock forward by the length of the pause, so no time is lost. */

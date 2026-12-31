@@ -50,16 +50,17 @@ it('keeps the result from phones while other teams can still answer', () => {
   game = gameReducer(game, {
     type: 'chooseCategory', teamId: 't1', category: 'Science', now: 0, random: 0,
   })
-  expect(toPublicGame(game).turn.guessOptions).toEqual(question.options)
   expect(toPublicGame(game).turn.question).not.toHaveProperty('options')
+  game = gameReducer(game, { type: 'activateOptions', teamId: 't1', now: 10_000 })
+  expect(toPublicGame(game).turn.question?.options).toEqual(question.options)
 
-  game = gameReducer(game, { type: 'markAnswer', correct: true, now: 1000 })
+  game = gameReducer(game, { type: 'markAnswer', correct: true, now: 11_000 })
   expect(toPublicGame(game).turn).toMatchObject({ phase: 'others', outcome: null })
   expect(toPublicGame(game).turn.question).not.toHaveProperty('answer')
   expect(toPublicGame(game).teams[0].floor).toBe(0)
 
   game = gameReducer(game, {
-    type: 'guess', teamId: 't2', option: question.answer, now: 2000,
+    type: 'guess', teamId: 't2', option: question.answer, now: 12_000,
   })
   expect(toPublicGame(game).turn).toMatchObject({
     phase: 'result', outcome: 'correct', guessed: ['t2'], othersMoved: { t2: 2 },

@@ -1,22 +1,98 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { CHALLENGES } from '../../game/challenges'
-import { listNames } from '../../game/describeResult'
+import { describeChallenge } from '../../game/describeResult'
 import { shuffle } from '../../game/questionBank'
 import { RULES } from '../../game/rules'
 import type { Challenge, Game } from '../../game/types'
 import type { HostAction } from '../../online/useHostGame'
+import { secondsUntil, useGameTime } from '../../online/useServerTime'
 import { Button } from '../Button'
-import { ChallengeTimer } from '../game/ChallengePanel'
 import './ChallengeControls.css'
 
-type ControlProps = { game: Game; run: (action: HostAction) => void }
+type ControlProps = {
+  game: Game
+  challenge: Challenge
+  teamName: string
+  run: (action: HostAction) => void
+}
 
-/** Choosing a challenge. Nobody else sees it until it is shown to everyone. */
-export function ChallengeChooser({
+/** Running a team's challenge: pick it, start the timer, say if they did it. */
+export function ChallengeControls({ game, challenge, teamName, run }: ControlProps) {
+  const { phase } = challenge
+  const paused = game.pausedAt !== null
+  const cancel = (
+    <Button disabled={paused} onClick={() => run({ type: 'cancelChallenge' })}>
+      Cancel challenge
+    </Button>
+  )
+
+  return (
+    <section className="challenge-controls">
+      <h2>{teamName}’s challenge</h2>
+      {phase === 'choosing' ? (
+        <Chooser game={game} run={run} cancel={cancel} />
+      ) : (
+        <>
+          <h1>{challenge.text}</h1>
+          <Timer game={game} challenge={challenge} />
+        </>
+      )}
+
+      {phase === 'ready' && (
+        <div className="challenge-controls__buttons">
+          <Button variant="primary" onClick={() => run({ type: 'startChallenge' })}>
+            Start timer
+          </Button>
+          {cancel}
+        </div>
+      )}
+      {phase === 'running' && (
+        <div className="challenge-controls__buttons">
+          <Button
+            variant="primary"
+            disabled={paused}
+            onClick={() => run({ type: 'stopChallenge' })}
+          >
+            Stop the timer
+          </Button>
+          <Button onClick={() => run({ type: paused ? 'resume' : 'pause' })}>
+            {paused ? 'Resume' : 'Pause timer'}
+          </Button>
+          {cancel}
+        </div>
+      )}
+      {phase === 'judging' && (
+        <>
+          <p role="status">Did {teamName} do it?</p>
+          <div className="challenge-controls__buttons challenge-controls__buttons--pair">
+            <Button
+              variant="primary"
+              onClick={() => run({ type: 'judgeChallenge', done: true })}
+            >
+              Yes, {RULES.points.challenge} points
+            </Button>
+            <Button onClick={() => run({ type: 'judgeChallenge', done: false })}>No</Button>
+          </div>
+        </>
+      )}
+      {phase === 'done' && (
+        <>
+          <p role="status">{describeChallenge(game.turn)}</p>
+          <Button variant="primary" onClick={() => run({ type: 'nextTurn' })}>
+            Next team’s turn
+          </Button>
+        </>
+      )}
+    </section>
+  )
+}
+
+/** Nobody else sees the challenge until it is shown to everyone. */
+function Chooser({
   game,
   run,
-  onClose,
-}: ControlProps & { onClose: () => void }) {
+  cancel,
+}: Pick<ControlProps, 'game' | 'run'> & { cancel: ReactNode }) {
   const [list] = useState(() => {
     const unused = CHALLENGES.filter((text) => !game.challengesDone.includes(text))
     return shuffle(unused.length > 0 ? unused : CHALLENGES)
@@ -37,12 +113,10 @@ export function ChallengeChooser({
       onSubmit={(event) => {
         event.preventDefault()
         run({ type: 'showChallenge', text, seconds })
-        onClose()
       }}
     >
-      <h2>Choose a challenge</h2>
       <label className="challenge-controls__text">
-        Use this one, or type your own
+        Use this challenge, or type your own
         <textarea
           rows={3}
           maxLength={200}
@@ -50,7 +124,7 @@ export function ChallengeChooser({
           onChange={(event) => setText(event.target.value)}
         />
       </label>
-      <fieldset className="challenge-controls__times">
+      <fieldset>
         <legend>Seconds</legend>
         {[...RULES.challengeSeconds].sort((a, b) => a - b).map((option) => (
           <label key={option}>
@@ -69,83 +143,21 @@ export function ChallengeChooser({
           Show to everyone
         </Button>
         <Button onClick={another}>Another one</Button>
-        <Button onClick={onClose}>Cancel</Button>
+        {cancel}
       </div>
     </form>
   )
 }
 
-/** Running a challenge: start the timer, then say who did it. */
-export function ChallengeControls({
-  game,
-  challenge,
-  run,
-}: ControlProps & { challenge: Challenge }) {
-  const [did, setDid] = useState<string[]>([])
-  const { phase } = challenge
-  const winners = game.teams.filter(({ id }) => challenge.winners.includes(id))
-
+function Timer({ game, challenge }: Pick<ControlProps, 'game' | 'challenge'>) {
+  const now = useGameTime(game)
+  const { deadline } = game.turn
+  if (challenge.phase !== 'ready' && challenge.phase !== 'running') return null
   return (
-    <section className="challenge-controls">
-      <h2>Challenge for every team</h2>
-      <h1>{challenge.text}</h1>
-      <ChallengeTimer game={game} challenge={challenge} />
-
-      {phase === 'ready' && (
-        <div className="challenge-controls__buttons">
-          <Button variant="primary" onClick={() => run({ type: 'startChallenge' })}>
-            Start timer
-          </Button>
-          <Button onClick={() => run({ type: 'cancelChallenge' })}>Cancel challenge</Button>
-        </div>
-      )}
-      {phase === 'running' && (
-        <div className="challenge-controls__buttons">
-          <Button variant="primary" onClick={() => run({ type: 'stopChallenge' })}>
-            Stop and choose who did it
-          </Button>
-          <Button onClick={() => run({ type: 'cancelChallenge' })}>Cancel challenge</Button>
-        </div>
-      )}
-      {phase === 'judging' && (
-        <>
-          <fieldset className="challenge-controls__teams">
-            <legend>Who did it? Each gets {RULES.points.challenge} points.</legend>
-            {game.teams.map(({ id, name }) => (
-              <label key={id}>
-                <input
-                  type="checkbox"
-                  checked={did.includes(id)}
-                  onChange={(event) =>
-                    setDid(
-                      event.target.checked ? [...did, id] : did.filter((old) => old !== id),
-                    )
-                  }
-                />
-                {name}
-              </label>
-            ))}
-          </fieldset>
-          <Button
-            variant="primary"
-            onClick={() => run({ type: 'judgeChallenge', teamIds: did })}
-          >
-            {did.length > 0 ? 'Give points' : 'Nobody did it'}
-          </Button>
-        </>
-      )}
-      {phase === 'done' && (
-        <>
-          <p role="status">
-            {winners.length > 0
-              ? `${listNames(winners.map(({ name }) => name))} did it. Up ${RULES.points.challenge} floors!`
-              : 'Nobody managed it this time.'}
-          </p>
-          <Button variant="primary" onClick={() => run({ type: 'nextTurn' })}>
-            Next team’s turn
-          </Button>
-        </>
-      )}
-    </section>
+    <p className="challenge-controls__timer">
+      <strong>{deadline === null ? challenge.seconds : secondsUntil(deadline, now)}</strong>{' '}
+      {deadline === null ? 'seconds' : 'seconds left'}
+      {game.pausedAt !== null && ', paused'}
+    </p>
   )
 }

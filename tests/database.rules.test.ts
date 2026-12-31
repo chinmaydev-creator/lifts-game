@@ -161,6 +161,7 @@ describe('player actions', () => {
     await assertSucceeds(set(at('a', slot), action))
     await assertSucceeds(set(at('a', slot), { ...action, value: 'Mars' }))
     await assertSucceeds(set(at('a', slot), { ...action, type: 'guess' }))
+    await assertSucceeds(set(at('a', slot), { ...action, type: 'takeChallenge' }))
   })
   it('cannot be sent as someone else, or without joining', async () => {
     await assertFails(set(at('b', slot), action))

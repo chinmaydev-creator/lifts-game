@@ -21,9 +21,10 @@ its CSS per pair of files.
 
 ## Rules
 
-`src/game/rules.ts` has every number. While a team answers, each of the others
-can tap one option for 2 points, and gets up to 10 more seconds once the team is
-done. Between turns, the organiser can give every team a timed challenge.
+`src/game/rules.ts` has every number. Once a team reveals the options, each of the
+others can tap one for 2 points, with up to 10 more seconds after the team is
+done. Twice a game, a team can take a timed challenge instead of a question, for
+15 points.
 
 ## Questions
 

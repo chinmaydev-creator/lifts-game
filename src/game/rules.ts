@@ -11,8 +11,8 @@ export const RULES = {
     penalty: 5,
     /** For each of the other teams that taps the right option. */
     others: 2,
-    /** For every team that completes a challenge. */
-    challenge: 10,
+    /** For completing a challenge. Failing one costs nothing. */
+    challenge: 15,
   },
   seconds: {
     category: 15,
@@ -30,6 +30,8 @@ export const RULES = {
   categoriesPerTurn: 4,
   /** How long a challenge can be. The first is suggested. */
   challengeSeconds: [60, 30, 90, 120],
+  /** How many challenges each team can take in a game. */
+  challengesPerTeam: 2,
   maxTeams: 6,
   maxPlayersPerTeam: 2,
 } as const

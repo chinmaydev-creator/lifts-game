@@ -49,12 +49,17 @@ export function OrganiserScreen({
     <main className="organiser-screen" style={teamTheme(team.colour)}>
       <section className="organiser-screen__turn">
         {game.challenge ? (
-          <ChallengeControls game={game} challenge={game.challenge} run={run} />
+          <ChallengeControls
+            game={game}
+            challenge={game.challenge}
+            teamName={team.name}
+            run={run}
+          />
         ) : (
           <>
             <TurnHeader game={game} teamName={team.name} />
             <TurnDetails game={game} teamName={team.name} />
-            <OrganiserBar key={turn.number} game={game} run={run} />
+            <OrganiserBar game={game} run={run} />
           </>
         )}
         <p className="organiser-screen__error" role="alert">
@@ -159,15 +164,17 @@ function TurnDetails({ game, teamName }: TurnProps) {
 function describe({ turn, teams }: Game, teamName: string): string {
   switch (turn.phase) {
     case 'category':
-      return `${teamName} is choosing a category.`
+      return `${teamName} is choosing a category or a challenge.`
     case 'question':
       return `${turn.question?.category}. Waiting for their answer.`
     case 'keepGoing':
       return 'They’re answering without the options.'
     case 'options':
-      return 'They can see the options.'
+      return 'Everyone can see the options.'
     case 'marking':
       return 'They’ve answered. Is it right?'
+    case 'challenge': // shown by ChallengeControls
+      return ''
     case 'result':
       return `${describeResult(turn)} ${describeOthers(teams, turn.othersMoved)}`.trim()
     case 'others':

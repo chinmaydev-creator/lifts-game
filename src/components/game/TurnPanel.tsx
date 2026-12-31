@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { describeOthers, describeResult } from '../../game/describeResult'
-import { categoriesOnOffer } from '../../game/gameReducer'
+import { canGuess, categoriesOnOffer, challengesLeft } from '../../game/gameReducer'
 import type { PublicGame } from '../../game/publicGame'
 import { RULES } from '../../game/rules'
 import { isOnline, type PlayerAction, type Room } from '../../online/room'
@@ -41,7 +41,7 @@ export function TurnPanel({ code, room, game, uid }: TurnPanelProps) {
   const guessing = myTeamId !== undefined && !myTurn
   const teamName = game.teams.find(({ id }) => id === turn.teamId)!.name
   const canTap =
-    guessing && turn.guessOptions !== undefined && !turn.guessed.includes(myTeamId)
+    guessing && canGuess(turn) && !turn.guessed.includes(myTeamId)
   const paused = pausedAt !== null
   const connected = useConnected()
   const hostAway = connected && !isOnline(room, room.hostUid)
@@ -95,9 +95,9 @@ export function TurnPanel({ code, room, game, uid }: TurnPanelProps) {
             )}
           </>
         )}
-        {/* Only their own team sees it, or the others could copy it. */}
-        {(phase === 'marking' || phase === 'others') && myTurn && turn.answer && (
-          <Fact label="Your answer" value={turn.answer} />
+        {/* While other teams can still tap, they don't see it. */}
+        {(phase === 'marking' || (phase === 'others' && myTurn)) && turn.answer && (
+          <Fact label={myTurn ? 'Your answer' : 'Their answer'} value={turn.answer} />
         )}
       </div>
 
@@ -114,7 +114,11 @@ export function TurnPanel({ code, room, game, uid }: TurnPanelProps) {
         {myTurn ? (
           <>
             {phase === 'category' && (
-              <CategoryStage {...stage} categories={categoriesOnOffer(game)} />
+              <CategoryStage
+                {...stage}
+                categories={categoriesOnOffer(game)}
+                challengesLeft={challengesLeft(game, turn.teamId)}
+              />
             )}
             {(phase === 'question' || phase === 'keepGoing') && (
               <>
@@ -142,7 +146,7 @@ function Points({ game, guessing }: { game: PublicGame; guessing: boolean }) {
   const { turn } = game
   const time = useGameTime(game)
   const { full, bonus, withOptions, others } = RULES.points
-  if (guessing && turn.guessOptions) return <PointsLabel points={others} />
+  if (guessing && canGuess(turn)) return <PointsLabel points={others} />
   if (['marking', 'others', 'result'].includes(turn.phase)) return null
   const bonusEnds = turn.phaseStartedAt + RULES.seconds.bonus * 1000
   return (
@@ -160,7 +164,7 @@ function Points({ game, guessing }: { game: PublicGame; guessing: boolean }) {
 /** How this phone's team did when another team was answering. */
 function describeGuess(turn: PublicGame['turn'], teamId: string): string {
   if (turn.outcome === 'skipped') return 'No points this time.'
-  if (!turn.guessed.includes(teamId)) return 'Your team didn’t answer.'
+  if (!turn.guessed.includes(teamId)) return 'No floors for your team.'
   const moved = turn.othersMoved[teamId]
   if (moved === undefined) return 'Your team got it wrong. No floors lost.'
   return `Your team got it! Up ${moved} ${moved === 1 ? 'floor' : 'floors'}.`
@@ -189,6 +193,7 @@ function Watching({ room, game, myTeamId }: WatchingProps) {
     question: `${name} is answering.`,
     keepGoing: `${name} is still answering, without the options.`,
     options: `${name} is choosing from the options.`,
+    challenge: '',
     marking: '',
     others: `${name} is done. The other teams have a few seconds left.`,
     result: '',
@@ -205,6 +210,12 @@ function Watching({ room, game, myTeamId }: WatchingProps) {
         </ul>
       )}
       {doing && <p role="status">{doing}</p>}
+      {myTeamId && (turn.phase === 'question' || turn.phase === 'keepGoing') && (
+        <p>
+          If they reveal the options, your team can answer too, for {RULES.points.others}{' '}
+          points.
+        </p>
+      )}
       {mine >= 0 && (
         <p className="turn-panel__yours">
           You’re in {room.teams[myTeamId!].name}.{' '}

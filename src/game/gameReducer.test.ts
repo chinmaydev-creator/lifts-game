@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { categoriesOnOffer, createGame, gameReducer, type GameAction } from './gameReducer'
+import { categoriesOnOffer, challengesLeft, createGame, gameReducer, type GameAction } from './gameReducer'
 import { rankTeams } from './ranking'
 import { SAMPLE_QUESTIONS } from './sampleQuestions'
 import type { Game } from './types'
@@ -207,106 +207,143 @@ describe('other teams answering', () => {
   const wrong = (game: TestGame) =>
     game.game.turn.question!.options.find((option) => option !== answer(game))!
   const floors = (game: TestGame) => game.game.teams.map(({ floor }) => floor)
-  const mark = (now: number): GameAction => ({ type: 'markAnswer', correct: true, now })
+  const revealed = (game = new TestGame()) => game.category().wait(10).activate()
+  /** The team answers, without skipping the wait for the others. */
+  const choose = (game: TestGame, option: string) =>
+    game.do({ type: 'chooseOption', teamId: 'x', option, now: game.now })
+
+  it('only starts when the team reveals the options', () => {
+    const game = new TestGame().category().wait(10)
+    expect(game.guess(answer(game)).game.turn.guesses).toEqual({})
+    game.activate().guess(answer(game))
+    expect(game.game.turn.guesses).toEqual({ y: answer(game) })
+  })
+
+  it('does not wait for them when the options were never revealed', () => {
+    const game = new TestGame().category().type()
+    expect(game.guess(answer(game)).game.turn.guesses).toEqual({})
+    game.do({ type: 'markAnswer', correct: true, now: game.now })
+    expect(game.phase).toBe('result')
+    expect(floors(game)).toEqual([35, 20])
+  })
 
   it('gives 2 floors for the right option, and takes none for a wrong one', () => {
-    const right = new TestGame().category()
-    expect(floors(right.guess(answer(right)).mark(false))).toEqual([15, 22])
+    const right = revealed()
+    expect(floors(right.guess(answer(right)).option(wrong(right)))).toEqual([15, 22])
     expect(right.game.turn.othersMoved).toEqual({ y: 2 })
-    const missed = new TestGame().category()
-    expect(floors(missed.guess(wrong(missed)).mark(true))).toEqual([35, 20])
+    const missed = revealed()
+    expect(floors(missed.guess(wrong(missed)).option(answer(missed)))).toEqual([25, 20])
     expect(missed.game.turn.othersMoved).toEqual({})
   })
 
   it('allows one try, only from another team and only for a real option', () => {
-    const game = new TestGame()
-    expect(game.guess('Mars').game.turn.guesses).toEqual({})
-    game.category().guess(answer(game), 'x').guess('Nonsense').guess(answer(game), 'z')
+    const game = revealed()
+    game.guess(answer(game), 'x').guess('Nonsense').guess(answer(game), 'z')
     expect(game.game.turn.guesses).toEqual({})
     game.guess(wrong(game)).guess(answer(game))
     expect(game.game.turn.guesses).toEqual({ y: wrong(game) })
   })
 
-  it('waits 10 seconds for them after a quick answer, then moves everyone', () => {
-    const game = new TestGame().category()
-    game.do(mark(game.now))
+  it('waits 10 seconds for them after the team answers, then moves everyone', () => {
+    const game = revealed()
+    choose(game, answer(game))
     expect(game.phase).toBe('others')
     expect(floors(game)).toEqual([20, 20])
     game.wait(9).timeUp()
     expect(game.phase).toBe('others')
     game.wait(1).timeUp()
     expect(game.phase).toBe('result')
-    expect(floors(game)).toEqual([35, 20])
+    expect(floors(game)).toEqual([25, 20])
   })
 
-  it('does not wait once everyone has answered', () => {
-    const early = new TestGame().category()
-    early.guess(answer(early)).do(mark(early.now))
-    expect(early.phase).toBe('result')
-    const late = new TestGame().category()
-    late.do(mark(late.now)).wait(3).guess(answer(late))
+  it('does not wait once everyone has answered, or when time ran out', () => {
+    const early = revealed()
+    expect(choose(early.guess(answer(early)), answer(early)).phase).toBe('result')
+    const late = revealed()
+    choose(late, answer(late)).wait(3).guess(answer(late))
     expect(late.phase).toBe('result')
-    expect(floors(late)).toEqual([35, 22])
-  })
-
-  it('does not wait again after a long time marking, or when time ran out', () => {
-    const slow = new TestGame().category().wait(5).type().wait(10)
-    expect(slow.do(mark(slow.now)).phase).toBe('result')
-    expect(new TestGame().toKeepGoing().wait(30).timeUp().phase).toBe('result')
+    expect(floors(late)).toEqual([25, 22])
+    expect(revealed().wait(30).timeUp().phase).toBe('result')
   })
 
   it('moves nobody when the turn is skipped', () => {
-    const game = new TestGame().category()
+    const game = revealed()
     game.guess(answer(game)).do({ type: 'skipTurn', now: game.now })
     expect(floors(game)).toEqual([20, 20])
   })
 
   it('can win the game', () => {
-    const game = new TestGame(50, 48).category()
-    game.guess(answer(game)).mark(false)
+    const game = revealed(new TestGame(50, 48))
+    game.guess(answer(game)).option(wrong(game))
     expect(game.game.status).toBe('finished')
     expect(floors(game)).toEqual([43, 50])
   })
 })
 
 describe('challenges', () => {
-  const show: GameAction = { type: 'showChallenge', text: ' Fold a sheet ', seconds: 60 }
-  const ready = () => new TestGame().category().mark(true).do(show)
+  const take = (game: TestGame, teamId = 'x') =>
+    game.do({ type: 'takeChallenge', teamId, now: game.now })
+  const show = (game: TestGame) =>
+    game.do({ type: 'showChallenge', text: ' Fold a sheet ', seconds: 60 })
+  const start = (game: TestGame) => game.do({ type: 'startChallenge', now: game.now })
+  const stop = (game: TestGame) => game.do({ type: 'stopChallenge', now: game.now })
+  const judge = (game: TestGame, done: boolean) =>
+    game.do({ type: 'judgeChallenge', done, now: game.now })
+  const whole = (game: TestGame, done: boolean, teamId = 'x') =>
+    judge(stop(start(show(take(game, teamId)))), done)
   const phase = (game: TestGame) => game.game.challenge?.phase
+  const floors = (game: TestGame) => game.game.teams.map(({ floor }) => floor)
 
-  it('run between turns, for 60 seconds, once the organiser starts them', () => {
-    expect(new TestGame().category().do(show).game.challenge).toBeNull()
-    const game = ready()
+  it('are taken by the team whose turn it is, in place of a question', () => {
+    expect(take(new TestGame(), 'y').phase).toBe('category')
+    expect(take(new TestGame().category()).phase).toBe('question')
+    expect(take(new TestGame()).category().phase).toBe('challenge')
+  })
+
+  it('run for 60 seconds once the organiser starts the timer', () => {
+    const game = show(take(new TestGame()))
     expect(game.game.challenge).toMatchObject({ text: 'Fold a sheet', phase: 'ready' })
     game.wait(100).timeUp()
     expect(phase(game)).toBe('ready')
-    game.do({ type: 'startChallenge', now: game.now }).wait(59).timeUp()
+    start(game).wait(59).timeUp()
     expect(phase(game)).toBe('running')
     game.wait(1).timeUp()
     expect(phase(game)).toBe('judging')
   })
 
-  it('give 10 floors to every team that did it, then play goes on', () => {
-    const game = ready()
-    game.do({ type: 'startChallenge', now: game.now }).do({ type: 'stopChallenge' })
-    expect(game.next().game.turn.number).toBe(1)
-    game.do({ type: 'judgeChallenge', teamIds: ['y', 'nobody'] })
-    expect(game.game.teams.map(({ floor }) => floor)).toEqual([35, 30])
-    expect(game.game.challenge?.winners).toEqual(['y'])
-    game.do({ type: 'judgeChallenge', teamIds: ['y'] }).next()
-    expect(game.game.teams[1].floor).toBe(30)
-    expect(game.game.turn.teamId).toBe('y')
-    expect(game.game.challenge).toBeNull()
+  it('get their time back after a pause', () => {
+    const game = start(show(take(new TestGame()))).wait(20)
+    game.do({ type: 'pause', now: game.now }).wait(90)
+    game.do({ type: 'resume', now: game.now }).wait(39).timeUp()
+    expect(phase(game)).toBe('running')
+    expect(phase(game.wait(1).timeUp())).toBe('judging')
   })
 
-  it('can be cancelled, and can win the game', () => {
-    expect(ready().do({ type: 'cancelChallenge' }).game.challenge).toBeNull()
-    const game = new TestGame(50, 45).category()
-    game.do({ type: 'skipTurn', now: game.now }).do(show)
-    game.do({ type: 'startChallenge', now: game.now }).do({ type: 'stopChallenge' })
-    game.do({ type: 'judgeChallenge', teamIds: ['x', 'y'] })
-    expect(game.game.status).toBe('finished')
-    expect(game.game.teams.map(({ floor }) => floor)).toEqual([50, 50])
+  it('give 15 floors to that team only, and cost nothing to fail', () => {
+    expect(floors(whole(new TestGame(), true))).toEqual([35, 20])
+    const failed = whole(new TestGame(), false)
+    expect(floors(failed)).toEqual([20, 20])
+    expect(failed.next().game.turn.teamId).toBe('y')
+    expect(failed.game.challenge).toBeNull()
+  })
+
+  it('can be taken twice by each team', () => {
+    const game = new TestGame(500)
+    for (const teamId of ['x', 'y', 'x', 'y']) whole(game, true, teamId).next()
+    expect(floors(game)).toEqual([50, 50])
+    expect(take(game).phase).toBe('category')
+  })
+
+  it('do not count when the organiser cancels', () => {
+    const game = show(take(new TestGame()))
+    game.do({ type: 'cancelChallenge', now: game.now })
+    expect(game.phase).toBe('category')
+    expect(game.game.challenge).toBeNull()
+    expect(challengesLeft(game.game, 'x')).toBe(2)
+  })
+
+  it('can win the game', () => {
+    expect(whole(new TestGame(50, 40), true).game.status).toBe('finished')
   })
 })
 

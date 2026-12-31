@@ -18,12 +18,13 @@ export type Question = {
 
 /** Where a turn has got to. */
 export type Phase =
-  | 'category' // choosing a category
+  | 'category' // choosing a category, or a challenge
+  | 'challenge' // doing a challenge in place of a question
   | 'question' // answering without options
   | 'keepGoing' // still without options: more time, full points
   | 'options' // choosing one of the options
   | 'marking' // the organiser is checking a typed answer
-  | 'others' // the team is done, the other teams have a few seconds left
+  | 'others' // the options were revealed and the team is done, the others have a few seconds left
   | 'result' // the turn is over
 
 export type Outcome = 'correct' | 'wrong' | 'timeout' | 'skipped'
@@ -51,19 +52,17 @@ export type Turn = {
   othersMoved: Record<string, number>
 }
 
-/** A task for every team at once, between two turns. */
+/** A task the team chose in place of a question. The turn has its timer. */
 export type Challenge = {
+  /** Empty until the organiser picks one. */
   text: string
   seconds: number
   phase:
+    | 'choosing' // the organiser is picking one
     | 'ready' // everyone can read it, the timer hasn't started
     | 'running'
-    | 'judging' // the organiser is choosing who did it
+    | 'judging' // the organiser is deciding if they did it
     | 'done'
-  startedAt: number | null
-  deadline: number | null
-  /** The teams that did it. */
-  winners: string[]
 }
 
 export type Game = {
@@ -76,8 +75,10 @@ export type Game = {
   teams: Team[]
   turn: Turn
   pausedAt: number | null
-  /** Only between turns. */
+  /** Set from when a team takes a challenge until the next turn. */
   challenge: Challenge | null
   /** So the same challenge isn't suggested twice. */
   challengesDone: string[]
+  /** How many challenges each team has taken, by team id. */
+  challengesTaken: Record<string, number>
 }

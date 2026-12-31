@@ -19,21 +19,23 @@ export function GameScreen({ code, room, uid }: GameScreenProps) {
   const { turn } = game
   if (game.status === 'finished') return <RankingScreen game={game} room={room} />
 
-  // During a challenge every team plays, so each phone shows its own colour.
-  const myTeamId = uid ? room.players?.[uid]?.teamId : undefined
-  const activeId = game.challenge ? myTeamId : turn.teamId
-  const team = game.teams.find(({ id }) => id === activeId)
+  const team = game.teams.find(({ id }) => id === turn.teamId)!
 
   return (
-    <main className="game-screen" style={teamTheme(team?.colour ?? 'blue')}>
+    <main className="game-screen" style={teamTheme(team.colour)}>
       <Building
         teams={game.teams}
         winningFloor={game.winningFloor}
-        activeTeamId={activeId}
+        activeTeamId={team.id}
       />
       {/* A new key for each question clears what was typed for the last one. */}
       {game.challenge ? (
-        <ChallengePanel game={game} challenge={game.challenge} />
+        <ChallengePanel
+          room={room}
+          game={game}
+          challenge={game.challenge}
+          mine={uid !== undefined && room.players?.[uid]?.teamId === team.id}
+        />
       ) : (
         <TurnPanel
           key={`${turn.number} ${turn.question?.text}`}

@@ -25,3 +25,12 @@ export function listNames(names: string[]): string {
     ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
     : (names[0] ?? '')
 }
+
+/** How a challenge ended, such as "Challenge done! Up 15 floors." */
+export function describeChallenge({
+  outcome,
+  floorsMoved,
+}: Pick<Turn, 'outcome' | 'floorsMoved'>): string {
+  if (outcome !== 'correct') return 'Not this time. The lift stays put.'
+  return `Challenge done! Up ${floorsMoved} ${floorsMoved === 1 ? 'floor' : 'floors'}.`
+}

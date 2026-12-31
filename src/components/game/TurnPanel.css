@@ -107,8 +107,8 @@
     font-size: 18px;
   }
 
-  /* Room for a long question above the four options. */
-  .turn-panel__guess .turn-panel__choices .button {
+  /* Room for a long question, or the challenge button, on small phones. */
+  .turn-panel__compact .turn-panel__choices .button {
     min-height: 60px;
   }
 }

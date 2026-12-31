@@ -39,6 +39,21 @@
   grid-column: 1 / -1;
 }
 
+.challenge-controls .challenge-controls__buttons--pair .button {
+  grid-column: auto;
+  min-height: 72px;
+  font-size: 21px;
+}
+
+.challenge-controls__timer {
+  color: var(--ink-soft);
+}
+
+.challenge-controls__timer strong {
+  color: var(--ink);
+  font: 700 130px/0.95 var(--font-number);
+}
+
 .challenge-controls fieldset {
   display: flex;
   flex-wrap: wrap;
@@ -52,7 +67,7 @@
   margin-bottom: 10px;
 }
 
-/* Chips: the radio or checkbox covers each one, invisibly. */
+/* Chips: the radio button covers each one, invisibly. */
 .challenge-controls fieldset label {
   position: relative;
   min-width: 64px;
