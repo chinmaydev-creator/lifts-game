@@ -9,6 +9,10 @@ export const RULES = {
     withOptions: 5,
     /** Lost for a wrong answer or running out of time. */
     penalty: 5,
+    /** For each of the other teams that taps the right option. */
+    others: 2,
+    /** For every team that completes a challenge. */
+    challenge: 10,
   },
   seconds: {
     category: 15,
@@ -19,9 +23,13 @@ export const RULES = {
     unlockOptions: 10,
     /** More time once the options are activated, or after the first 30s. */
     extra: 30,
+    /** How long the other teams get once the team has answered. */
+    others: 10,
   },
   /** How many categories a team can pick from on each turn. */
   categoriesPerTurn: 4,
+  /** How long a challenge can be. The first is suggested. */
+  challengeSeconds: [60, 30, 90, 120],
   maxTeams: 6,
   maxPlayersPerTeam: 2,
 } as const

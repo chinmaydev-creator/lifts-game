@@ -45,7 +45,7 @@ export function CategoryPicker({
 
       {more.length > 0 && (
         <>
-          <h3>Add more categories</h3>
+          <h3>Add more, mostly international</h3>
           <div className="category-picker__chips">
             {more.map((category) => {
               const waiting = trivia.waiting.includes(category.id)

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { describeResult } from '../../game/describeResult'
+import { describeOthers, describeResult } from '../../game/describeResult'
 import { categoriesOnOffer } from '../../game/gameReducer'
 import type { PublicGame } from '../../game/publicGame'
 import { RULES } from '../../game/rules'
@@ -10,6 +10,7 @@ import { secondsUntil, useGameTime } from '../../online/useServerTime'
 import { PointsLabel } from '../PointsLabel'
 import { ActivateOptions } from './ActivateOptions'
 import { CategoryStage } from './CategoryStage'
+import { GuessStage } from './GuessStage'
 import { OptionsStage } from './OptionsStage'
 import { QuestionStage } from './QuestionStage'
 import { TurnHeader } from './TurnHeader'
@@ -37,6 +38,10 @@ export function TurnPanel({ code, room, game, uid }: TurnPanelProps) {
   const { phase, question } = turn
   const myTeamId = uid ? room.players?.[uid]?.teamId : undefined
   const myTurn = myTeamId === turn.teamId
+  const guessing = myTeamId !== undefined && !myTurn
+  const teamName = game.teams.find(({ id }) => id === turn.teamId)!.name
+  const canTap =
+    guessing && turn.guessOptions !== undefined && !turn.guessed.includes(myTeamId)
   const paused = pausedAt !== null
   const connected = useConnected()
   const hostAway = connected && !isOnline(room, room.hostUid)
@@ -70,12 +75,19 @@ export function TurnPanel({ code, room, game, uid }: TurnPanelProps) {
     <section className="turn-panel">
       <TurnHeader room={room} game={game} />
       <div className="turn-panel__question">
-        <Points game={game} />
+        <Points game={game} guessing={guessing} />
         <h1>{question ? question.text : myTurn ? 'Pick a category' : 'Next question'}</h1>
         {phase === 'result' && (
           <>
             <p className="turn-panel__result" role="status">
-              {describeResult(turn)}
+              {guessing ? describeGuess(turn, myTeamId) : describeResult(turn)}
+            </p>
+            <p>
+              {guessing && `${teamName}: ${describeResult(turn)} `}
+              {describeOthers(
+                game.teams.filter(({ id }) => id !== myTeamId),
+                turn.othersMoved,
+              )}
             </p>
             {turn.answer && <Fact label="Answer given" value={turn.answer} />}
             {question?.answer && (
@@ -83,8 +95,9 @@ export function TurnPanel({ code, room, game, uid }: TurnPanelProps) {
             )}
           </>
         )}
-        {phase === 'marking' && turn.answer && (
-          <Fact label={myTurn ? 'Your answer' : 'Their answer'} value={turn.answer} />
+        {/* Only their own team sees it, or the others could copy it. */}
+        {(phase === 'marking' || phase === 'others') && myTurn && turn.answer && (
+          <Fact label="Your answer" value={turn.answer} />
         )}
       </div>
 
@@ -94,6 +107,10 @@ export function TurnPanel({ code, room, game, uid }: TurnPanelProps) {
         )}
         {paused && !hostAway && <p role="status">The organiser has paused the game.</p>}
         {phase === 'marking' && <p role="status">The organiser is checking it.</p>}
+        {phase === 'others' && myTurn && (
+          <p role="status">The other teams have a few seconds left to answer.</p>
+        )}
+        {guessing && <GuessStage {...stage} game={game} myTeamId={myTeamId} />}
         {myTurn ? (
           <>
             {phase === 'category' && (
@@ -109,7 +126,7 @@ export function TurnPanel({ code, room, game, uid }: TurnPanelProps) {
               <OptionsStage {...stage} options={question.options} />
             )}
           </>
-        ) : (
+        ) : canTap ? null : (
           <Watching room={room} game={game} myTeamId={myTeamId} />
         )}
         <p className="turn-panel__error" role="alert">
@@ -121,11 +138,12 @@ export function TurnPanel({ code, room, game, uid }: TurnPanelProps) {
 }
 
 /** What a correct answer is worth, with the bonus counting down. */
-function Points({ game }: { game: PublicGame }) {
+function Points({ game, guessing }: { game: PublicGame; guessing: boolean }) {
   const { turn } = game
   const time = useGameTime(game)
-  if (turn.phase === 'marking' || turn.phase === 'result') return null
-  const { full, bonus, withOptions } = RULES.points
+  const { full, bonus, withOptions, others } = RULES.points
+  if (guessing && turn.guessOptions) return <PointsLabel points={others} />
+  if (['marking', 'others', 'result'].includes(turn.phase)) return null
   const bonusEnds = turn.phaseStartedAt + RULES.seconds.bonus * 1000
   return (
     <PointsLabel
@@ -137,6 +155,15 @@ function Points({ game }: { game: PublicGame }) {
       }
     />
   )
+}
+
+/** How this phone's team did when another team was answering. */
+function describeGuess(turn: PublicGame['turn'], teamId: string): string {
+  if (turn.outcome === 'skipped') return 'No points this time.'
+  if (!turn.guessed.includes(teamId)) return 'Your team didn’t answer.'
+  const moved = turn.othersMoved[teamId]
+  if (moved === undefined) return 'Your team got it wrong. No floors lost.'
+  return `Your team got it! Up ${moved} ${moved === 1 ? 'floor' : 'floors'}.`
 }
 
 function Fact({ label, value }: { label: string; value: string }) {
@@ -163,12 +190,14 @@ function Watching({ room, game, myTeamId }: WatchingProps) {
     keepGoing: `${name} is still answering, without the options.`,
     options: `${name} is choosing from the options.`,
     marking: '',
+    others: `${name} is done. The other teams have a few seconds left.`,
     result: '',
   }[turn.phase]
 
   return (
     <>
-      {turn.question?.options && (
+      {/* Players have buttons for these, once per team. */}
+      {turn.question?.options && !myTeamId && (
         <ul className="turn-panel__options">
           {turn.question.options.map((option) => (
             <li key={option}>{option}</li>

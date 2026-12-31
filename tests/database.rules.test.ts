@@ -160,6 +160,7 @@ describe('player actions', () => {
   it('can be sent by a player, more than once', async () => {
     await assertSucceeds(set(at('a', slot), action))
     await assertSucceeds(set(at('a', slot), { ...action, value: 'Mars' }))
+    await assertSucceeds(set(at('a', slot), { ...action, type: 'guess' }))
   })
   it('cannot be sent as someone else, or without joining', async () => {
     await assertFails(set(at('b', slot), action))

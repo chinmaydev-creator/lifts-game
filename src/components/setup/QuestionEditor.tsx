@@ -16,6 +16,8 @@ import './QuestionEditor.css'
 
 type QuestionEditorProps = {
   questions: Question[]
+  /** Open at importing a list, rather than writing a question. */
+  importing?: boolean
   onChange: (questions: Question[]) => void
   onDone: () => void
 }
@@ -28,7 +30,12 @@ const blank = (category = ''): QuestionDraft => ({
 })
 
 /** Add, change and delete questions. They are saved in this browser. */
-export function QuestionEditor({ questions, onChange, onDone }: QuestionEditorProps) {
+export function QuestionEditor({
+  questions,
+  importing = false,
+  onChange,
+  onDone,
+}: QuestionEditorProps) {
   const [draft, setDraft] = useState(blank)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -86,7 +93,10 @@ export function QuestionEditor({ questions, onChange, onDone }: QuestionEditorPr
   }
 
   return (
-    <main className="question-editor" style={teamTheme('blue')}>
+    <main
+      className={`question-editor ${importing ? 'question-editor--importing' : ''}`}
+      style={teamTheme('blue')}
+    >
       <header>
         <h1>Questions</h1>
         <Button onClick={onDone}>Back to setup</Button>
@@ -144,13 +154,13 @@ export function QuestionEditor({ questions, onChange, onDone }: QuestionEditorPr
       </form>
 
       <section>
+        <details className="question-editor__add" open={importing}>
+          <summary>Import from Google Sheets or Excel</summary>
+          <SheetImport questions={questions} onAdd={add} />
+        </details>
         <details className="question-editor__add">
           <summary>Get ready-made questions</summary>
           <TriviaPicker questions={questions} onAdd={add} />
-        </details>
-        <details className="question-editor__add">
-          <summary>Import from Google Sheets or Excel</summary>
-          <SheetImport questions={questions} onAdd={add} />
         </details>
         <p className="question-editor__hint">
           Your questions are saved in this browser. Players can’t see this list.

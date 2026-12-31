@@ -1,5 +1,5 @@
 import { RULES } from './rules'
-import type { Game, Outcome, Phase, Question, Team, Turn } from './types'
+import type { Challenge, Game, Outcome, Phase, Question, Team, Turn } from './types'
 
 /**
  * Everything that can happen in a game.
@@ -12,10 +12,19 @@ export type GameAction =
   | { type: 'submitAnswer'; teamId: string; answer: string; now: number }
   | { type: 'activateOptions'; teamId: string; now: number }
   | { type: 'chooseOption'; teamId: string; option: string; now: number }
+  // Sent by the other teams
+  | { type: 'guess'; teamId: string; option: string; now: number }
   // Sent by the organiser
   | { type: 'markAnswer'; correct: boolean; now: number }
   | { type: 'skipTurn'; now: number }
   | { type: 'nextTurn'; now: number }
+  /** Stop waiting for the other teams. */
+  | { type: 'closeGuesses'; now: number }
+  | { type: 'showChallenge'; text: string; seconds: number }
+  | { type: 'startChallenge'; now: number }
+  | { type: 'stopChallenge' }
+  | { type: 'cancelChallenge' }
+  | { type: 'judgeChallenge'; teamIds: string[] }
   | { type: 'pause'; now: number }
   | { type: 'resume'; now: number }
   | { type: 'endGame' }
@@ -61,6 +70,8 @@ export function createGame({
     teams: teams.map((team) => ({ ...team, floor: 0 })),
     turn: startTurn(1, teams[0].id, now),
     pausedAt: null,
+    challenge: null,
+    challengesDone: [],
   }
 }
 
@@ -75,9 +86,10 @@ export function gameReducer(game: Game, action: GameAction): Game {
   }
 
   const { turn } = game
-  // Players can only act on their own turn, before the time runs out.
+  // Apart from guesses, players can only act on their own turn, in time.
   if (
     'teamId' in action &&
+    action.type !== 'guess' &&
     (action.teamId !== turn.teamId || isTimeUp(turn, action.now))
   ) {
     return game
@@ -114,29 +126,58 @@ export function gameReducer(game: Game, action: GameAction): Game {
       if (!turn.question.options.includes(action.option)) return game
       const answered = { ...game, turn: { ...turn, answer: action.option } }
       return action.option === turn.question.answer
-        ? finishTurn(answered, 'correct', RULES.points.withOptions, action.now)
-        : finishTurn(answered, 'wrong', -RULES.points.penalty, action.now)
+        ? finishQuestion(answered, 'correct', RULES.points.withOptions, action.now)
+        : finishQuestion(answered, 'wrong', -RULES.points.penalty, action.now)
     }
+
+    case 'guess': {
+      if (!canGuess(turn) || action.teamId === turn.teamId) return game
+      if (turn.phase === 'others' && isTimeUp(turn, action.now)) return game
+      if (!game.teams.some(({ id }) => id === action.teamId)) return game
+      if (action.teamId in turn.guesses) return game // one try each
+      if (!turn.question?.options.includes(action.option)) return game
+      const guesses = { ...turn.guesses, [action.teamId]: action.option }
+      const next = { ...game, turn: { ...turn, guesses } }
+      return turn.phase === 'others' && allGuessed(next) ? finishTurn(next, action.now) : next
+    }
+
+    case 'closeGuesses':
+      return turn.phase === 'others' ? finishTurn(game, action.now) : game
 
     case 'markAnswer': {
       // Also allowed before anything is typed, for answers said out loud.
       const points = pointsNow(turn, action.now)
       if (points === 0) return game
       return action.correct
-        ? finishTurn(game, 'correct', points, action.now)
-        : finishTurn(game, 'wrong', -RULES.points.penalty, action.now)
+        ? finishQuestion(game, 'correct', points, action.now)
+        : finishQuestion(game, 'wrong', -RULES.points.penalty, action.now)
     }
 
     case 'skipTurn':
       if (turn.phase === 'result') return game
-      return finishTurn(game, 'skipped', 0, action.now)
+      return finishTurn(
+        { ...game, turn: { ...turn, outcome: 'skipped', pointsAtStake: 0, guesses: {} } },
+        action.now,
+      )
 
     case 'nextTurn': {
       if (turn.phase !== 'result') return game
+      if (game.challenge && game.challenge.phase !== 'done') return game
       const current = game.teams.findIndex((team) => team.id === turn.teamId)
       const next = game.teams[(current + 1) % game.teams.length]
-      return { ...game, turn: startTurn(turn.number + 1, next.id, action.now) }
+      return {
+        ...game,
+        challenge: null,
+        turn: startTurn(turn.number + 1, next.id, action.now),
+      }
     }
+
+    case 'showChallenge':
+    case 'startChallenge':
+    case 'stopChallenge':
+    case 'cancelChallenge':
+    case 'judgeChallenge':
+      return challengeReducer(game, action)
 
     case 'pause':
       return { ...game, pausedAt: action.now }
@@ -145,6 +186,7 @@ export function gameReducer(game: Game, action: GameAction): Game {
       return game
 
     case 'timeUp':
+      if (game.challenge) return stopWhenTimeUp(game, action.now)
       if (!isTimeUp(turn, action.now)) return game
       return handleTimeUp(game, action.now, action.random)
   }
@@ -158,7 +200,9 @@ function handleTimeUp(game: Game, now: number, random: number): Game {
       return { ...game, turn: enterPhase(game.turn, 'keepGoing', now) }
     case 'keepGoing':
     case 'options':
-      return finishTurn(game, 'timeout', -RULES.points.penalty, now)
+      return finishQuestion(game, 'timeout', -RULES.points.penalty, now)
+    case 'others':
+      return finishTurn(game, now)
     default:
       return game
   }
@@ -194,6 +238,8 @@ function startTurn(number: number, teamId: string, now: number): Turn {
     pointsAtStake: 0,
     outcome: null,
     floorsMoved: 0,
+    guesses: {},
+    othersMoved: {},
   }
   return enterPhase(blank, 'category', now)
 }
@@ -230,22 +276,122 @@ function askQuestion(game: Game, category: string, now: number, random: number):
   }
 }
 
-/** Moves the lift, and ends the game if it reaches the winning floor. */
-function finishTurn(game: Game, outcome: Outcome, points: number, now: number): Game {
-  const before = game.teams.find((team) => team.id === game.turn.teamId)!.floor
-  const after = Math.min(Math.max(before + points, 0), game.winningFloor)
-  return {
-    ...game,
-    status: after === game.winningFloor ? 'finished' : 'playing',
-    teams: game.teams.map((team) =>
-      team.id === game.turn.teamId ? { ...team, floor: after } : team,
-    ),
-    turn: {
-      ...enterPhase(game.turn, 'result', now),
-      outcome,
-      floorsMoved: after - before,
-    },
+/** Whether the other teams can tap an answer now. */
+export function canGuess({ phase }: Pick<Turn, 'phase'>): boolean {
+  return ['question', 'keepGoing', 'options', 'marking', 'others'].includes(phase)
+}
+
+function allGuessed({ teams, turn }: Game): boolean {
+  return teams.every(({ id }) => id === turn.teamId || id in turn.guesses)
+}
+
+/**
+ * The team has answered or run out of time. If it was quick, the other teams
+ * get a few more seconds before anyone sees the answer.
+ */
+function finishQuestion(game: Game, outcome: Outcome, points: number, now: number): Game {
+  const { turn } = game
+  const next = { ...game, turn: { ...turn, outcome, pointsAtStake: points } }
+  // While the organiser marked a typed answer, the others could still tap.
+  const answeredAt = turn.phase === 'marking' ? turn.phaseStartedAt : now
+  const deadline = answeredAt + RULES.seconds.others * 1000
+  if (outcome === 'timeout' || allGuessed(next) || now >= deadline) {
+    return finishTurn(next, now)
   }
+  return { ...next, turn: { ...enterPhase(next.turn, 'others', now), deadline } }
+}
+
+/** Moves every lift that earned it, and shows the result. */
+function finishTurn(game: Game, now: number): Game {
+  const { turn } = game
+  const points: Record<string, number> = { [turn.teamId]: turn.pointsAtStake }
+  for (const [teamId, option] of Object.entries(turn.guesses)) {
+    if (option === turn.question?.answer) points[teamId] = RULES.points.others
+  }
+  const { [turn.teamId]: floorsMoved, ...othersMoved } = movesFor(game, points)
+  return {
+    ...moveLifts(game, points),
+    turn: { ...enterPhase(turn, 'result', now), floorsMoved, othersMoved },
+  }
+}
+
+/** How far each lift really moves, as it can't pass the top or the ground. */
+function movesFor({ teams, winningFloor }: Game, points: Record<string, number>) {
+  return Object.fromEntries(
+    teams
+      .filter(({ id }) => id in points)
+      .map(({ id, floor }) => [
+        id,
+        Math.min(Math.max(floor + points[id], 0), winningFloor) - floor,
+      ]),
+  )
+}
+
+/** Moves lifts, and ends the game if one reaches the winning floor. */
+function moveLifts(game: Game, points: Record<string, number>): Game {
+  const moves = movesFor(game, points)
+  const teams = game.teams.map((team) => ({
+    ...team,
+    floor: team.floor + (moves[team.id] ?? 0),
+  }))
+  const won = teams.some(({ floor }) => floor === game.winningFloor)
+  return { ...game, teams, status: won ? 'finished' : 'playing' }
+}
+
+type ChallengeAction = Extract<GameAction, { type: `${string}Challenge` }>
+
+function challengeReducer(game: Game, action: ChallengeAction): Game {
+  const { challenge } = game
+  if (action.type === 'showChallenge') {
+    const text = action.text.trim()
+    if (game.turn.phase !== 'result' || challenge || !text) return game
+    return {
+      ...game,
+      challengesDone: [...game.challengesDone, text],
+      challenge: {
+        text,
+        seconds: action.seconds,
+        phase: 'ready',
+        startedAt: null,
+        deadline: null,
+        winners: [],
+      },
+    }
+  }
+  if (!challenge || challenge.phase === 'done') return game
+  const change = (part: Partial<Challenge>): Game => ({
+    ...game,
+    challenge: { ...challenge, ...part },
+  })
+
+  switch (action.type) {
+    case 'startChallenge':
+      if (challenge.phase !== 'ready') return game
+      return change({
+        phase: 'running',
+        startedAt: action.now,
+        deadline: action.now + challenge.seconds * 1000,
+      })
+    case 'stopChallenge':
+      return challenge.phase === 'running'
+        ? change({ phase: 'judging', deadline: null })
+        : game
+    case 'cancelChallenge':
+      return { ...game, challenge: null }
+    case 'judgeChallenge': {
+      if (challenge.phase !== 'judging') return game
+      const winners = game.teams.map(({ id }) => id).filter((id) => action.teamIds.includes(id))
+      const points = Object.fromEntries(winners.map((id) => [id, RULES.points.challenge]))
+      return moveLifts(change({ phase: 'done', winners }), points)
+    }
+  }
+}
+
+function stopWhenTimeUp(game: Game, now: number): Game {
+  const { deadline } = game.challenge!
+  return deadline !== null && now >= deadline
+    ? challengeReducer(game, { type: 'stopChallenge' })
+    : game
 }
 
 /** Moves the clock forward by the length of the pause, so no time is lost. */

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { pointsNow } from '../../game/gameReducer'
-import { describeResult } from '../../game/describeResult'
+import { describeOthers, describeResult, listNames } from '../../game/describeResult'
 import { toPublicGame } from '../../game/publicGame'
 import { RULES } from '../../game/rules'
 import type { Game } from '../../game/types'
@@ -12,6 +12,7 @@ import { Button } from '../Button'
 import { PointsLabel } from '../PointsLabel'
 import { RankingScreen } from '../ranking/RankingScreen'
 import { ScoreboardLink } from '../ScoreboardLink'
+import { ChallengeControls } from './ChallengeControls'
 import { OrganiserBar } from './OrganiserBar'
 import { TeamList } from './TeamList'
 import './OrganiserScreen.css'
@@ -47,9 +48,15 @@ export function OrganiserScreen({
   return (
     <main className="organiser-screen" style={teamTheme(team.colour)}>
       <section className="organiser-screen__turn">
-        <TurnHeader game={game} teamName={team.name} />
-        <TurnDetails game={game} teamName={team.name} />
-        <OrganiserBar game={game} run={run} />
+        {game.challenge ? (
+          <ChallengeControls game={game} challenge={game.challenge} run={run} />
+        ) : (
+          <>
+            <TurnHeader game={game} teamName={team.name} />
+            <TurnDetails game={game} teamName={team.name} />
+            <OrganiserBar key={turn.number} game={game} run={run} />
+          </>
+        )}
         <p className="organiser-screen__error" role="alert">
           {error || removeError}
         </p>
@@ -122,6 +129,7 @@ function TurnHeader({ game, teamName }: TurnProps) {
 
 function TurnDetails({ game, teamName }: TurnProps) {
   const { turn } = game
+  const guessed = game.teams.filter(({ id }) => id in turn.guesses).map(({ name }) => name)
   return (
     <div className="organiser-screen__details">
       <p className="organiser-screen__status" role="status">
@@ -135,6 +143,9 @@ function TurnDetails({ game, teamName }: TurnProps) {
           </p>
         </>
       )}
+      {guessed.length > 0 && turn.phase !== 'result' && (
+        <p>{listNames(guessed)} answered too.</p>
+      )}
       {turn.answer && (
         <p>
           Their answer <strong>{turn.answer}</strong>
@@ -145,7 +156,7 @@ function TurnDetails({ game, teamName }: TurnProps) {
 }
 
 /** What is happening now, in one sentence. */
-function describe({ turn }: Game, teamName: string): string {
+function describe({ turn, teams }: Game, teamName: string): string {
   switch (turn.phase) {
     case 'category':
       return `${teamName} is choosing a category.`
@@ -158,6 +169,8 @@ function describe({ turn }: Game, teamName: string): string {
     case 'marking':
       return 'They’ve answered. Is it right?'
     case 'result':
-      return describeResult(turn)
+      return `${describeResult(turn)} ${describeOthers(teams, turn.othersMoved)}`.trim()
+    case 'others':
+      return `${teamName} got it ${turn.outcome === 'correct' ? 'right' : 'wrong'}. Waiting for the other teams.`
   }
 }

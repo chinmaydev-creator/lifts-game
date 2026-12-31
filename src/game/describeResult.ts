@@ -1,4 +1,4 @@
-import type { Turn } from './types'
+import type { Team, Turn } from './types'
 
 /** How a turn ended, such as "Correct! Up 15 floors." */
 export function describeResult({
@@ -11,4 +11,17 @@ export function describeResult({
   if (outcome === 'correct') return `Correct! Up ${floors}.`
   const reason = outcome === 'timeout' ? 'Out of time.' : 'Wrong.'
   return moved ? `${reason} Down ${floors}.` : `${reason} The lift stays put.`
+}
+
+/** Which other teams got it too, or '' if none did. */
+export function describeOthers(teams: Team[], othersMoved: Turn['othersMoved']): string {
+  const names = teams.filter(({ id }) => id in othersMoved).map(({ name }) => name)
+  return names.length > 0 ? `${listNames(names)} got it too.` : ''
+}
+
+/** "Owls", "Owls and Tigers" or "Owls, Tigers and Lions". */
+export function listNames(names: string[]): string {
+  return names.length > 1
+    ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+    : (names[0] ?? '')
 }

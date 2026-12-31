@@ -1,16 +1,47 @@
+import { CURRENT_AFFAIRS_ID, INDIAN_QUESTIONS, PACK_VERSION } from './indianQuestions'
 import { SAMPLE_QUESTIONS } from './sampleQuestions'
 import type { Question } from './types'
 
 /** The organiser's questions are saved in their browser between games. */
 const KEY = 'lifts-questions'
 
+const PACK_KEY = 'lifts-questions-pack'
+
 export function loadQuestions(): Question[] {
   try {
     const saved = localStorage.getItem(KEY)
-    return saved ? JSON.parse(saved) : SAMPLE_QUESTIONS
+    const questions: Question[] = saved ? JSON.parse(saved) : SAMPLE_QUESTIONS
+    if (saved && localStorage.getItem(PACK_KEY) === PACK_VERSION) return questions
+    const updated = addIndianQuestions(questions)
+    saveQuestions(updated)
+    localStorage.setItem(PACK_KEY, PACK_VERSION)
+    return updated
   } catch {
-    return SAMPLE_QUESTIONS
+    return addIndianQuestions(SAMPLE_QUESTIONS)
   }
+}
+
+/** Adds our Indian questions first, and swaps old current affairs for new. */
+export function addIndianQuestions(questions: Question[]): Question[] {
+  const kept = questions.filter(({ id }) => !id.startsWith(CURRENT_AFFAIRS_ID))
+  const have = new Set(kept.flatMap(({ id, text }) => [id, text]))
+  const added = INDIAN_QUESTIONS.filter(({ id, text }) => !have.has(id) && !have.has(text))
+  return [...added, ...kept]
+}
+
+/**
+ * Categories with nothing Indian in them and nothing the organiser wrote.
+ * They start switched off.
+ */
+export function generalCategories(questions: Question[]): string[] {
+  const isGeneral = (question: Question) =>
+    isTrivia(question) || /^(science|math|philosophy)-\d+$/.test(question.id)
+  const special = new Set(
+    questions.filter((question) => !isGeneral(question)).map(({ category }) => category),
+  )
+  return countByCategory(questions)
+    .map(([category]) => category)
+    .filter((category) => !special.has(category))
 }
 
 export function saveQuestions(questions: Question[]) {

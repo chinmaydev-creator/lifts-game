@@ -35,3 +35,33 @@ it('hides the options and answer until they should be shown', () => {
   expect(toPublicGame(game).turn.question?.answer).toBe(answer)
   expect(sent()).not.toContain(secret('science-2').text)
 })
+
+it('keeps the result from phones while other teams can still answer', () => {
+  const question = secret('science-1')
+  let game = createGame({
+    teams: [
+      { id: 't1', name: 'Team X', colour: 'coral' },
+      { id: 't2', name: 'Team Y', colour: 'blue' },
+    ],
+    winningFloor: 50,
+    questions: SAMPLE_QUESTIONS,
+    now: 0,
+  })
+  game = gameReducer(game, {
+    type: 'chooseCategory', teamId: 't1', category: 'Science', now: 0, random: 0,
+  })
+  expect(toPublicGame(game).turn.guessOptions).toEqual(question.options)
+  expect(toPublicGame(game).turn.question).not.toHaveProperty('options')
+
+  game = gameReducer(game, { type: 'markAnswer', correct: true, now: 1000 })
+  expect(toPublicGame(game).turn).toMatchObject({ phase: 'others', outcome: null })
+  expect(toPublicGame(game).turn.question).not.toHaveProperty('answer')
+  expect(toPublicGame(game).teams[0].floor).toBe(0)
+
+  game = gameReducer(game, {
+    type: 'guess', teamId: 't2', option: question.answer, now: 2000,
+  })
+  expect(toPublicGame(game).turn).toMatchObject({
+    phase: 'result', outcome: 'correct', guessed: ['t2'], othersMoved: { t2: 2 },
+  })
+})

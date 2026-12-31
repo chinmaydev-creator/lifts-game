@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import {
   countByCategory,
+  generalCategories,
   loadQuestions,
   pickForGame,
   saveQuestions,
@@ -29,8 +30,8 @@ export function SetupScreen({ onCreate, onBack }: SetupScreenProps) {
   const [teams, setTeams] = useState(START)
   const [winningFloor, setWinningFloor] = useState(50)
   const [questions, setQuestions] = useState(loadQuestions)
-  const [leftOut, setLeftOut] = useState<string[]>([])
-  const [editing, setEditing] = useState(false)
+  const [leftOut, setLeftOut] = useState(() => generalCategories(questions))
+  const [editing, setEditing] = useState<'write' | 'import' | null>(null)
   const [error, setError] = useState('')
   const [creating, setCreating] = useState(false)
 
@@ -52,8 +53,9 @@ export function SetupScreen({ onCreate, onBack }: SetupScreenProps) {
     return (
       <QuestionEditor
         questions={questions}
+        importing={editing === 'import'}
         onChange={changeQuestions}
-        onDone={() => setEditing(false)}
+        onDone={() => setEditing(null)}
       />
     )
   }
@@ -148,6 +150,20 @@ export function SetupScreen({ onCreate, onBack }: SetupScreenProps) {
         </section>
 
         <section>
+          <h2>Your own questions</h2>
+          <div className="setup-screen__own">
+            <button type="button" onClick={() => setEditing('write')}>
+              <strong>Write questions</strong>
+              Add, change or delete them one at a time
+            </button>
+            <button type="button" onClick={() => setEditing('import')}>
+              <strong>Import a list</strong>
+              From Google Sheets, Excel or a CSV file
+            </button>
+          </div>
+        </section>
+
+        <section>
           <h2>Categories</h2>
           <CategoryPicker
             categories={countByCategory(questions)}
@@ -155,7 +171,6 @@ export function SetupScreen({ onCreate, onBack }: SetupScreenProps) {
             onChange={setLeftOut}
             trivia={trivia}
           />
-          <Button onClick={() => setEditing(true)}>Add or edit questions</Button>
         </section>
       </div>
 

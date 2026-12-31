@@ -23,6 +23,7 @@ export type Phase =
   | 'keepGoing' // still without options: more time, full points
   | 'options' // choosing one of the options
   | 'marking' // the organiser is checking a typed answer
+  | 'others' // the team is done, the other teams have a few seconds left
   | 'result' // the turn is over
 
 export type Outcome = 'correct' | 'wrong' | 'timeout' | 'skipped'
@@ -44,6 +45,25 @@ export type Turn = {
   outcome: Outcome | null
   /** How far the lift really moved. */
   floorsMoved: number
+  /** The option each of the other teams tapped, by team id. */
+  guesses: Record<string, string>
+  /** How far the lifts of the other teams moved, by team id. */
+  othersMoved: Record<string, number>
+}
+
+/** A task for every team at once, between two turns. */
+export type Challenge = {
+  text: string
+  seconds: number
+  phase:
+    | 'ready' // everyone can read it, the timer hasn't started
+    | 'running'
+    | 'judging' // the organiser is choosing who did it
+    | 'done'
+  startedAt: number | null
+  deadline: number | null
+  /** The teams that did it. */
+  winners: string[]
 }
 
 export type Game = {
@@ -56,4 +76,8 @@ export type Game = {
   teams: Team[]
   turn: Turn
   pausedAt: number | null
+  /** Only between turns. */
+  challenge: Challenge | null
+  /** So the same challenge isn't suggested twice. */
+  challengesDone: string[]
 }

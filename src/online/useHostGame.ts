@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createGame, gameReducer, type GameAction } from '../game/gameReducer'
 import { shuffle } from '../game/questionBank'
 import type { Game, Team } from '../game/types'
-import type { PlayerAction, Room } from './room'
+import { playersIn, type PlayerAction, type Room } from './room'
 import { loadSecrets, noteWhenClosed, saveGame, serverNow } from './rooms'
 import { useConnected } from './useConnected'
 
@@ -42,6 +42,7 @@ function toGameAction(teamId: string, { type, value }: PlayerAction): HostAction
     case 'activateOptions':
       return { type, teamId }
     case 'chooseOption':
+    case 'guess':
       return { type, teamId, option: value }
   }
 }
@@ -149,7 +150,9 @@ export function useHostGame(code: string, room: Room) {
       // Skip anything from an earlier turn or phase, such as an answer held up
       // by bad signal. Clocks can differ by a moment.
       if (!player || action.turn !== number) continue
-      if (action.sentAt < phaseStartedAt - 1000) continue
+      // A guess counts in any phase of the same turn.
+      const late = action.sentAt < phaseStartedAt - 1000
+      if (late && action.type !== 'guess') continue
       runLatest.current(
         toGameAction(player.teamId, action),
         Math.max(action.sentAt, phaseStartedAt),
@@ -157,9 +160,21 @@ export function useHostGame(code: string, room: Room) {
     }
   }, [loaded, room.actions, room.players])
 
+  // Don't wait for teams with nobody connected.
+  useEffect(() => {
+    if (game?.turn.phase !== 'others') return
+    const { teamId, guesses } = game.turn
+    const waiting = game.teams.some(
+      ({ id }) =>
+        id !== teamId && !(id in guesses) && playersIn(room, id).some(({ online }) => online),
+    )
+    if (!waiting) runLatest.current({ type: 'closeGuesses' })
+  }, [game, room])
+
   useEffect(() => {
     const timer = setInterval(() => {
-      const { deadline } = latest.current?.turn ?? {}
+      const { challenge, turn } = latest.current ?? {}
+      const deadline = challenge ? challenge.deadline : turn?.deadline
       if (deadline && serverNow() >= deadline + GRACE) runLatest.current({ type: 'timeUp' })
     }, 200)
     return () => clearInterval(timer)

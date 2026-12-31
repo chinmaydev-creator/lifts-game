@@ -109,3 +109,10 @@
     padding: 28px 20px;
   }
 }
+
+/* On phones, what the organiser came for goes first. */
+@media (max-width: 900px) {
+  .question-editor--importing form {
+    order: 1;
+  }
+}

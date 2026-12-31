@@ -19,7 +19,17 @@ Needs Node.js 24.12 or newer.
 `src/theme` holds the team colours. `src/components` holds one component and
 its CSS per pair of files.
 
+## Rules
+
+`src/game/rules.ts` has every number. While a team answers, each of the others
+can tap one option for 2 points, and gets up to 10 more seconds once the team is
+done. Between turns, the organiser can give every team a timed challenge.
+
 ## Questions
+
+`src/game/indianQuestions.ts` holds the built-in Indian questions and current
+affairs. Change `PACK_VERSION` when you edit it, so organisers get the update.
+
 
 Organisers add questions under "Add or edit questions", and they are saved in
 that browser. They can be typed in, imported from a spreadsheet, or downloaded
